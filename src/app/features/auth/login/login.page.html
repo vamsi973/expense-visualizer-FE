@@ -1,0 +1,53 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Login</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="login-container">
+    <div class="logo-container">
+      <ion-icon name="wallet-outline" class="app-logo"></ion-icon>
+      <h1>Expense Tracker</h1>
+      <p>Track your expenses, manage your budget</p>
+    </div>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+      <ion-card>
+        <ion-card-content>
+          <ion-item>
+            <ion-label position="floating">Email</ion-label>
+            <ion-input type="email" formControlName="email"></ion-input>
+          </ion-item>
+          <div class="validation-error" *ngIf="loginForm.get('email')?.invalid && loginForm.get('email')?.touched">
+            <span *ngIf="loginForm.get('email')?.errors?.['required']">Email is required</span>
+            <span *ngIf="loginForm.get('email')?.errors?.['email']">Please enter a valid email</span>
+          </div>
+
+          <ion-item>
+            <ion-label position="floating">Password</ion-label>
+            <ion-input type="password" formControlName="password"></ion-input>
+          </ion-item>
+          <div class="validation-error" *ngIf="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
+            <span *ngIf="loginForm.get('password')?.errors?.['required']">Password is required</span>
+            <span *ngIf="loginForm.get('password')?.errors?.['minlength']">Password must be at least 6 characters</span>
+          </div>
+
+          <div class="forgot-password">
+            <ion-button fill="clear" size="small">Forgot Password?</ion-button>
+          </div>
+
+          <ion-button expand="block" type="submit" [disabled]="loginForm.invalid || isLoading">
+            <ion-spinner name="dots" *ngIf="isLoading"></ion-spinner>
+            <span *ngIf="!isLoading">Login</span>
+          </ion-button>
+        </ion-card-content>
+      </ion-card>
+    </form>
+
+    <div class="register-prompt">
+      <p>Don't have an account?</p>
+      <ion-button fill="clear" (click)="goToRegister()">Register</ion-button>
+    </div>
+  </div>
+</ion-content>

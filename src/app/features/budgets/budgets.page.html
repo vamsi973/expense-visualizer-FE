@@ -1,0 +1,253 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Budgets</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="toggleCreateForm()">
+        <ion-icon name="add"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <!-- Budget Alerts Section -->
+  <div class="alerts-section" *ngIf="(budgetAlerts$ | async) as alerts">
+    <ion-card *ngIf="getUnreadAlertsCount(alerts) > 0" color="warning">
+      <ion-card-content>
+        <div class="alert-header">
+          <ion-icon name="warning" color="warning"></ion-icon>
+          <span class="alert-count">{{ getUnreadAlertsCount(alerts) }} unread alert(s)</span>
+        </div>
+        <div class="alert-list">
+          <div class="alert-item" *ngFor="let alert of alerts.slice(0, 3)" 
+               [class.unread]="!alert.isRead" 
+               (click)="markAlertAsRead(alert)">
+            <div class="alert-content">
+              <p class="alert-message">{{ alert.message }}</p>
+              <small class="alert-time">{{ alert.createdAt | date:'MMM dd, HH:mm' }}</small>
+            </div>
+            <ion-badge [color]="alert.severity" *ngIf="!alert.isRead">New</ion-badge>
+          </div>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Create Budget Form -->
+  <div class="create-form-section" *ngIf="showCreateForm">
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Create New Budget</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <form [formGroup]="budgetForm" (ngSubmit)="createBudget()">
+          <ion-item>
+            <ion-label position="stacked">Budget Name *</ion-label>
+            <ion-input formControlName="name" placeholder="e.g., Monthly Groceries"></ion-input>
+          </ion-item>
+          <div class="validation-error" *ngIf="budgetForm.get('name')?.invalid && budgetForm.get('name')?.touched">
+            Budget name is required
+          </div>
+
+          <ion-item>
+            <ion-label position="stacked">Total Amount *</ion-label>
+            <ion-input type="number" formControlName="amount" placeholder="0.00"></ion-input>
+          </ion-item>
+          <div class="validation-error" *ngIf="budgetForm.get('amount')?.invalid && budgetForm.get('amount')?.touched">
+            Valid amount is required
+          </div>
+
+          <ion-item>
+            <ion-label position="stacked">Currency</ion-label>
+            <ion-select formControlName="currency">
+              <ion-select-option value="USD">USD ($)</ion-select-option>
+              <ion-select-option value="EUR">EUR (€)</ion-select-option>
+              <ion-select-option value="GBP">GBP (£)</ion-select-option>
+              <ion-select-option value="JPY">JPY (¥)</ion-select-option>
+            </ion-select>
+          </ion-item>
+
+          <ion-item>
+            <ion-label position="stacked">Budget Period *</ion-label>
+            <ion-select formControlName="period">
+              <ion-select-option *ngFor="let period of periods" [value]="period.value">
+                {{ period.label }}
+              </ion-select-option>
+            </ion-select>
+          </ion-item>
+
+          <ion-item>
+            <ion-label position="stacked">Start Date *</ion-label>
+            <ion-input type="date" formControlName="startDate"></ion-input>
+          </ion-item>
+
+          <ion-item>
+            <ion-label position="stacked">End Date (Optional)</ion-label>
+            <ion-input type="date" formControlName="endDate"></ion-input>
+          </ion-item>
+
+          <ion-item>
+            <ion-label position="stacked">Categories *</ion-label>
+            <ion-select formControlName="categories" multiple="true">
+              <ion-select-option *ngFor="let category of (categories$ | async)" [value]="category.id">
+                <ion-icon [name]="category.icon" [style.color]="category.color"></ion-icon>
+                {{ category.name }}
+              </ion-select-option>
+            </ion-select>
+          </ion-item>
+          <div class="validation-error" *ngIf="budgetForm.get('categories')?.invalid && budgetForm.get('categories')?.touched">
+            At least one category is required
+          </div>
+
+          <ion-item>
+            <ion-label position="stacked">Alert Threshold (%)</ion-label>
+            <ion-range formControlName="alertThreshold" min="0" max="100" step="5" pin="true">
+              <ion-label slot="start">0%</ion-label>
+              <ion-label slot="end">100%</ion-label>
+            </ion-range>
+          </ion-item>
+
+          <ion-item>
+            <ion-checkbox formControlName="alertEnabled"></ion-checkbox>
+            <ion-label>Enable budget alerts</ion-label>
+          </ion-item>
+
+          <ion-item>
+            <ion-checkbox formControlName="dailyUpdates"></ion-checkbox>
+            <ion-label>Daily budget updates</ion-label>
+          </ion-item>
+
+          <ion-item>
+            <ion-checkbox formControlName="weeklyReports"></ion-checkbox>
+            <ion-label>Weekly budget reports</ion-label>
+          </ion-item>
+
+          <div class="form-actions">
+            <ion-button expand="block" type="submit" [disabled]="budgetForm.invalid">
+              Create Budget
+            </ion-button>
+            <ion-button expand="block" fill="outline" (click)="toggleCreateForm()">
+              Cancel
+            </ion-button>
+          </div>
+        </form>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Budgets List -->
+  <div class="budgets-section">
+    <div *ngIf="(budgets$ | async) as budgets; else noBudgets">
+      <div class="budget-item" *ngFor="let budget of budgets">
+        <ion-card>
+          <ion-card-header>
+            <div class="budget-header">
+              <div class="budget-info">
+                <ion-card-title>{{ budget.name }}</ion-card-title>
+                <ion-card-subtitle>
+                  {{ getPeriodLabel(budget.period) }} Budget • 
+                  {{ formatCurrency(budget.amount, budget.currency) }}
+                </ion-card-subtitle>
+              </div>
+              <div class="budget-actions">
+                <ion-button fill="clear" size="small" (click)="toggleBudgetStatus(budget)">
+                  <ion-icon [name]="budget.isActive ? 'pause' : 'play'"></ion-icon>
+                </ion-button>
+                <ion-button fill="clear" size="small" color="danger" (click)="deleteBudget(budget)">
+                  <ion-icon name="trash"></ion-icon>
+                </ion-button>
+              </div>
+            </div>
+          </ion-card-header>
+          
+          <ion-card-content>
+            <!-- Budget Progress -->
+            <div class="budget-progress" *ngIf="getBudgetProgress(budget.id!) | async as progress">
+              <div class="progress-header">
+                <span class="progress-label">Progress</span>
+                <span class="progress-percentage">{{ progress.percentageUsed.toFixed(1) }}%</span>
+              </div>
+              
+              <ion-progress-bar 
+                [value]="progress.percentageUsed / 100" 
+                [color]="getProgressColor(progress)">
+              </ion-progress-bar>
+              
+              <div class="progress-details">
+                <div class="progress-item">
+                  <span class="label">Spent:</span>
+                  <span class="value">{{ formatCurrency(progress.totalSpent, budget.currency) }}</span>
+                </div>
+                <div class="progress-item">
+                  <span class="label">Remaining:</span>
+                  <span class="value" [class.negative]="progress.isOverBudget">
+                    {{ formatCurrency(progress.remainingAmount, budget.currency) }}
+                  </span>
+                </div>
+                <div class="progress-item">
+                  <span class="label">Daily Average:</span>
+                  <span class="value">{{ formatCurrency(progress.dailyAverage, budget.currency) }}</span>
+                </div>
+                <div class="progress-item">
+                  <span class="label">Days Left:</span>
+                  <span class="value">{{ getRemainingDays(budget) }}</span>
+                </div>
+              </div>
+
+              <!-- Budget Status -->
+              <div class="budget-status" *ngIf="progress.isOverBudget || progress.percentageUsed >= 90">
+                <ion-badge [color]="getProgressColor(progress)">
+                  <ion-icon name="warning" *ngIf="progress.percentageUsed >= 90"></ion-icon>
+                  <ion-icon name="alert" *ngIf="progress.isOverBudget"></ion-icon>
+                  {{ progress.isOverBudget ? 'Over Budget' : 'Near Limit' }}
+                </ion-badge>
+              </div>
+            </div>
+
+            <!-- Budget Categories -->
+            <div class="budget-categories">
+              <h4>Categories</h4>
+              <div class="category-list">
+                <div class="category-item" *ngFor="let category of budget.categories">
+                  <div class="category-info">
+                    <ion-icon [name]="category.icon" [style.color]="category.color"></ion-icon>
+                    <span class="category-name">{{ category.categoryName }}</span>
+                  </div>
+                  <div class="category-amount">
+                    <span class="allocated">{{ formatCurrency(category.allocatedAmount, budget.currency) }}</span>
+                    <span class="spent">{{ formatCurrency(category.spentAmount, budget.currency) }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </ion-card-content>
+        </ion-card>
+      </div>
+    </div>
+
+    <ng-template #noBudgets>
+      <div class="no-budgets">
+        <ion-card>
+          <ion-card-content>
+            <div class="empty-state">
+              <ion-icon name="calculator-outline" color="medium" size="large"></ion-icon>
+              <h3>No Budgets Yet</h3>
+              <p>Create your first budget to start tracking your spending and stay on top of your finances.</p>
+              <ion-button expand="block" (click)="toggleCreateForm()">
+                <ion-icon name="add" slot="start"></ion-icon>
+                Create Your First Budget
+              </ion-button>
+            </div>
+          </ion-card-content>
+        </ion-card>
+      </div>
+    </ng-template>
+  </div>
+
+  <!-- Floating Action Button -->
+  <ion-fab vertical="bottom" horizontal="end" slot="fixed" *ngIf="!showCreateForm">
+    <ion-fab-button (click)="toggleCreateForm()">
+      <ion-icon name="add"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content> 

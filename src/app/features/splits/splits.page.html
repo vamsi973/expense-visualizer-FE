@@ -1,0 +1,273 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Split Expenses</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="showCreateGroup = true">
+        <ion-icon name="add-circle"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  
+  <!-- Tabs for different views -->
+  <ion-segment [(ngModel)]="selectedTab" scrollable="true">
+    <ion-segment-button value="pending">
+      <ion-label>Pending</ion-label>
+    </ion-segment-button>
+    <ion-segment-button value="settled">
+      <ion-label>Settled</ion-label>
+    </ion-segment-button>
+    <ion-segment-button value="groups">
+      <ion-label>Groups</ion-label>
+    </ion-segment-button>
+  </ion-segment>
+
+  <!-- Pending Expenses Tab -->
+  <div *ngIf="selectedTab === 'pending'">
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Pending Shared Expenses</ion-card-title>
+        <ion-button fill="clear" size="small" (click)="showAddExpense = true">
+          <ion-icon name="add" slot="start"></ion-icon>
+          Add Expense
+        </ion-button>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-list>
+          <ion-item *ngFor="let expense of pendingExpenses$ | async" button>
+            <ion-label>
+              <h3>{{ expense.notes }}</h3>
+              <p>{{ expense.participants.length }} participants</p>
+              <p>{{ expense.createdAt | date:'shortDate' }}</p>
+              <ion-badge [color]="getExpenseStatus(expense.status).color">
+                {{ getExpenseStatus(expense.status).text }}
+              </ion-badge>
+            </ion-label>
+            <ion-note slot="end" color="primary">
+              {{ formatCurrency(expense.totalAmount) }}
+            </ion-note>
+          </ion-item>
+        </ion-list>
+        
+        <div *ngIf="(pendingExpenses$ | async)?.length === 0" class="no-data">
+          <ion-icon name="people-outline" color="medium"></ion-icon>
+          <p>No pending shared expenses</p>
+          <ion-button fill="outline" size="small" (click)="showAddExpense = true">
+            Create Your First Shared Expense
+          </ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Settled Expenses Tab -->
+  <div *ngIf="selectedTab === 'settled'">
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Settled Shared Expenses</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-list>
+          <ion-item *ngFor="let expense of settledExpenses$ | async" button>
+            <ion-label>
+              <h3>{{ expense.notes }}</h3>
+              <p>{{ expense.participants.length }} participants</p>
+              <p>{{ expense.updatedAt | date:'shortDate' }}</p>
+              <ion-badge [color]="getExpenseStatus(expense.status).color">
+                {{ getExpenseStatus(expense.status).text }}
+              </ion-badge>
+            </ion-label>
+            <ion-note slot="end" color="success">
+              {{ formatCurrency(expense.totalAmount) }}
+            </ion-note>
+          </ion-item>
+        </ion-list>
+        
+        <div *ngIf="(settledExpenses$ | async)?.length === 0" class="no-data">
+          <ion-icon name="checkmark-circle-outline" color="medium"></ion-icon>
+          <p>No settled expenses yet</p>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Groups Tab -->
+  <div *ngIf="selectedTab === 'groups'">
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>My Groups</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-list>
+          <ion-item *ngFor="let group of myGroups$ | async" button>
+            <ion-label>
+              <h3>{{ group.name }}</h3>
+              <p>{{ group.description }}</p>
+              <p>{{ group.members.length }} members</p>
+              <ion-badge color="primary">{{ group.defaultSplitType }}</ion-badge>
+            </ion-label>
+            <ion-note slot="end">
+              {{ group.updatedAt | date:'shortDate' }}
+            </ion-note>
+          </ion-item>
+        </ion-list>
+        
+        <div *ngIf="(myGroups$ | async)?.length === 0" class="no-data">
+          <ion-icon name="people-circle-outline" color="medium"></ion-icon>
+          <p>You're not part of any groups yet</p>
+          <ion-button fill="outline" size="small" (click)="showCreateGroup = true">
+            Create Your First Group
+          </ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Create Group Modal -->
+  <ion-modal [isOpen]="showCreateGroup" (didDismiss)="showCreateGroup = false">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Create New Group</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="showCreateGroup = false">
+              <ion-icon name="close"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      
+      <ion-content>
+        <ion-card>
+          <ion-card-content>
+            <ion-item>
+              <ion-label position="stacked">Group Name *</ion-label>
+              <ion-input [(ngModel)]="newGroup.name" placeholder="e.g., Roommates"></ion-input>
+            </ion-item>
+            
+            <ion-item>
+              <ion-label position="stacked">Description</ion-label>
+              <ion-textarea [(ngModel)]="newGroup.description" placeholder="Brief description of the group"></ion-textarea>
+            </ion-item>
+            
+            <ion-item>
+              <ion-label position="stacked">Add Members (emails)</ion-label>
+              <ion-input [(ngModel)]="newGroup.members" placeholder="email1@example.com, email2@example.com"></ion-input>
+            </ion-item>
+            
+            <ion-button expand="block" (click)="createGroup()">
+              <ion-icon name="add-circle" slot="start"></ion-icon>
+              Create Group
+            </ion-button>
+          </ion-card-content>
+        </ion-card>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <!-- Add Shared Expense Modal -->
+  <ion-modal [isOpen]="showAddExpense" (didDismiss)="showAddExpense = false">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Add Shared Expense</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="showAddExpense = false">
+              <ion-icon name="close"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      
+      <ion-content>
+        <ion-card>
+          <ion-card-content>
+            <ion-item>
+              <ion-label position="stacked">Description *</ion-label>
+              <ion-input [(ngModel)]="newSharedExpense.description" placeholder="What was this expense for?"></ion-input>
+            </ion-item>
+            
+            <ion-item>
+              <ion-label position="stacked">Total Amount *</ion-label>
+              <ion-input type="number" [(ngModel)]="newSharedExpense.amount" placeholder="0.00"></ion-input>
+            </ion-item>
+            
+            <ion-item>
+              <ion-label position="stacked">Split Type</ion-label>
+              <ion-select [(ngModel)]="newSharedExpense.splitType">
+                <ion-select-option value="equal">Equal Split</ion-select-option>
+                <ion-select-option value="percentage">Percentage</ion-select-option>
+                <ion-select-option value="custom">Custom Amounts</ion-select-option>
+              </ion-select>
+            </ion-item>
+            
+            <ion-item>
+              <ion-label position="stacked">Add Participants (emails)</ion-label>
+              <ion-input [(ngModel)]="newSharedExpense.participants" placeholder="email1@example.com, email2@example.com"></ion-input>
+            </ion-item>
+            
+            <ion-button expand="block" (click)="createSharedExpense()">
+              <ion-icon name="add-circle" slot="start"></ion-icon>
+              Create Shared Expense
+            </ion-button>
+          </ion-card-content>
+        </ion-card>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <!-- Expense Details Modal (when clicking on an expense) -->
+  <ion-modal [isOpen]="false" #expenseDetailsModal>
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Expense Details</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="expenseDetailsModal.dismiss()">
+              <ion-icon name="close"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      
+      <ion-content>
+        <ion-card>
+          <ion-card-header>
+            <ion-card-title>Participants</ion-card-title>
+          </ion-card-header>
+          <ion-card-content>
+            <ion-list>
+              <ion-item *ngFor="let participant of selectedExpense?.participants || []">
+                <ion-avatar slot="start">
+                  <img src="assets/avatar-placeholder.png" alt="Avatar">
+                </ion-avatar>
+                <ion-label>
+                  <h3>{{ participant.displayName }}</h3>
+                  <p>{{ participant.email }}</p>
+                </ion-label>
+                <ion-note slot="end">
+                  {{ formatCurrency(participant.amount) }}
+                </ion-note>
+                <ion-badge slot="end" [color]="getParticipantStatus(participant.status).color">
+                  {{ getParticipantStatus(participant.status).text }}
+                </ion-badge>
+              </ion-item>
+            </ion-list>
+          </ion-card-content>
+        </ion-card>
+        
+        <ion-card>
+          <ion-card-content>
+            <ion-button expand="block" fill="outline" (click)="settleExpense('')">
+              <ion-icon name="checkmark-circle" slot="start"></ion-icon>
+              Mark as Settled
+            </ion-button>
+          </ion-card-content>
+        </ion-card>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+</ion-content> 

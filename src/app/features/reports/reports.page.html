@@ -1,0 +1,241 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Reports & Analytics</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="exportData()">
+        <ion-icon name="download"></ion-icon>
+      </ion-button>
+      <ion-button (click)="refreshCharts()">
+        <ion-icon name="refresh"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="refreshCharts(); $event.target.complete()">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- Summary Cards -->
+  <div class="summary-section">
+    <ion-grid>
+      <ion-row>
+        <ion-col size="6">
+          <ion-card class="summary-card">
+            <ion-card-content>
+              <div class="summary-item">
+                <ion-icon name="wallet" color="primary"></ion-icon>
+                <div class="summary-text">
+                  <h3>Total Expenses</h3>
+                  <p>{{ (totalExpenses$ | async) | currency:'USD' }}</p>
+                </div>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+        <ion-col size="6">
+          <ion-card class="summary-card">
+            <ion-card-content>
+              <div class="summary-item">
+                <ion-icon name="trending-up" color="secondary"></ion-icon>
+                <div class="summary-text">
+                  <h3>Average Daily</h3>
+                  <p>{{ ((totalExpenses$ | async) || 0) / 30 | currency:'USD' }}</p>
+                </div>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+  </div>
+
+  <!-- Filters Section -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>Filters</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-grid>
+        <ion-row>
+          <ion-col size="6">
+            <ion-item>
+              <ion-label position="stacked">Period</ion-label>
+              <ion-select [(ngModel)]="selectedPeriod" (ionChange)="onPeriodChange()">
+                <ion-select-option value="month">This Month</ion-select-option>
+                <ion-select-option value="year">This Year</ion-select-option>
+                <ion-select-option value="all">All Time</ion-select-option>
+              </ion-select>
+            </ion-item>
+          </ion-col>
+          <ion-col size="6">
+            <ion-item>
+              <ion-label position="stacked">Year</ion-label>
+              <ion-select [(ngModel)]="selectedYear" (ionChange)="onYearChange()">
+                <ion-select-option *ngFor="let year of [2020, 2021, 2022, 2023, 2024]" [value]="year">
+                  {{ year }}
+                </ion-select-option>
+              </ion-select>
+            </ion-item>
+          </ion-col>
+        </ion-row>
+        <ion-row *ngIf="selectedPeriod === 'month'">
+          <ion-col size="6">
+            <ion-item>
+              <ion-label position="stacked">Month</ion-label>
+              <ion-select [(ngModel)]="selectedMonth" (ionChange)="onMonthChange()">
+                <ion-select-option *ngFor="let month of [0,1,2,3,4,5,6,7,8,9,10,11]" [value]="month">
+                  {{ getMonthName(month) }}
+                </ion-select-option>
+              </ion-select>
+            </ion-item>
+          </ion-col>
+        </ion-row>
+        <ion-row>
+          <ion-col size="12">
+            <ion-item>
+              <ion-label position="stacked">Categories</ion-label>
+              <ion-select [(ngModel)]="selectedCategories" multiple="true" (ionChange)="onCategoryChange()">
+                <ion-select-option *ngFor="let category of categories$ | async" [value]="category.name">
+                  {{ category.name }}
+                </ion-select-option>
+              </ion-select>
+            </ion-item>
+          </ion-col>
+        </ion-row>
+        <ion-row>
+          <ion-col size="6">
+            <ion-item>
+              <ion-label position="stacked">Min Amount</ion-label>
+              <ion-input type="number" [(ngModel)]="minAmount" (ionChange)="onAmountRangeChange()"></ion-input>
+            </ion-item>
+          </ion-col>
+          <ion-col size="6">
+            <ion-item>
+              <ion-label position="stacked">Max Amount</ion-label>
+              <ion-input type="number" [(ngModel)]="maxAmount" (ionChange)="onAmountRangeChange()"></ion-input>
+            </ion-item>
+          </ion-col>
+        </ion-row>
+        <ion-row>
+          <ion-col size="12">
+            <ion-button expand="block" fill="outline" (click)="clearFilters()">
+              <ion-icon name="refresh" slot="start"></ion-icon>
+              Clear Filters
+            </ion-button>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Charts Section -->
+  <div class="charts-section">
+    
+    <!-- Category Breakdown Pie Chart -->
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Spending by Category</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="chart-container">
+          <canvas baseChart
+            [data]="pieChartData"
+            [options]="pieChartOptions"
+            [type]="'pie'">
+          </canvas>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Monthly Comparison Bar Chart -->
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Monthly Spending Trend</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="chart-container">
+          <canvas baseChart
+            [data]="barChartData"
+            [options]="barChartOptions"
+            [type]="'bar'">
+          </canvas>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Spending Trend Line Chart -->
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Cumulative Spending</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="chart-container">
+          <canvas baseChart
+            [data]="lineChartData"
+            [options]="lineChartOptions"
+            [type]="'line'">
+          </canvas>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+  </div>
+
+  <!-- Export Section -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>Export Data</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-grid>
+        <ion-row>
+          <ion-col size="8">
+            <ion-item>
+              <ion-label position="stacked">Export Format</ion-label>
+              <ion-select [(ngModel)]="selectedExportFormat">
+                <ion-select-option *ngFor="let format of exportFormats" [value]="format">
+                  {{ format }}
+                </ion-select-option>
+              </ion-select>
+            </ion-item>
+          </ion-col>
+          <ion-col size="4">
+            <ion-button expand="block" (click)="exportData()">
+              <ion-icon name="download" slot="start"></ion-icon>
+              Export
+            </ion-button>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Detailed Expense List -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>Filtered Expenses</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-list>
+        <ion-item *ngFor="let expense of filteredExpenses$ | async" button>
+          <ion-label>
+            <h3>{{ expense.description }}</h3>
+            <p>{{ expense.category }} • {{ expense.date | date:'shortDate' }}</p>
+            <p>{{ expense.paymentMethod }}</p>
+          </ion-label>
+          <ion-note slot="end" color="primary">
+            {{ formatCurrency(expense.amount) }}
+          </ion-note>
+        </ion-item>
+      </ion-list>
+      
+      <div *ngIf="(filteredExpenses$ | async)?.length === 0" class="no-data">
+        <ion-icon name="bar-chart-outline" color="medium"></ion-icon>
+        <p>No expenses match your current filters</p>
+      </div>
+    </ion-card-content>
+  </ion-card>
+
+</ion-content> 

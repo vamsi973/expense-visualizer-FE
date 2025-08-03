@@ -1,0 +1,336 @@
+// Settings Page Styles
+ion-content {
+  --background: var(--ion-color-light);
+}
+
+// Card Styles
+ion-card {
+  margin: 16px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  
+  ion-card-header {
+    padding: 16px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    
+    &:hover {
+      background-color: var(--ion-color-light-shade);
+    }
+    
+    ion-card-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ion-color-dark);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      
+      ion-icon {
+        font-size: 20px;
+        margin-right: 8px;
+        
+        &[slot="end"] {
+          margin-right: 0;
+          margin-left: 8px;
+          transition: transform 0.2s ease;
+        }
+      }
+    }
+  }
+  
+  ion-card-content {
+    padding: 16px;
+  }
+}
+
+// Profile Section
+ion-avatar {
+  width: 60px;
+  height: 60px;
+  
+  img {
+    border-radius: 50%;
+    border: 2px solid var(--ion-color-primary);
+  }
+}
+
+// Form Items
+ion-item {
+  --border-radius: 8px;
+  --padding-start: 0;
+  --padding-end: 0;
+  margin-bottom: 16px;
+  
+  ion-label {
+    font-weight: 500;
+    color: var(--ion-color-dark);
+    margin-bottom: 8px;
+  }
+  
+  ion-input, ion-select, ion-datetime {
+    --padding-start: 12px;
+    --padding-end: 12px;
+    --border-radius: 8px;
+    --background: var(--ion-color-light-shade);
+    border: 1px solid var(--ion-color-light-shade);
+    
+    &:focus-within {
+      --background: var(--ion-color-light);
+      border-color: var(--ion-color-primary);
+    }
+  }
+  
+  ion-toggle {
+    --background: var(--ion-color-light-shade);
+    --background-checked: var(--ion-color-primary);
+    --handle-background: var(--ion-color-light);
+    --handle-background-checked: var(--ion-color-primary-contrast);
+  }
+}
+
+// Button Styles
+ion-button {
+  --border-radius: 8px;
+  font-weight: 500;
+  margin-bottom: 8px;
+  
+  &[fill="outline"] {
+    --border-color: var(--ion-color-primary);
+    --color: var(--ion-color-primary);
+    
+    &:hover {
+      --background: var(--ion-color-primary);
+      --color: var(--ion-color-primary-contrast);
+    }
+    
+    &[color="warning"] {
+      --border-color: var(--ion-color-warning);
+      --color: var(--ion-color-warning);
+      
+      &:hover {
+        --background: var(--ion-color-warning);
+        --color: var(--ion-color-warning-contrast);
+      }
+    }
+    
+    &[color="danger"] {
+      --border-color: var(--ion-color-danger);
+      --color: var(--ion-color-danger);
+      
+      &:hover {
+        --background: var(--ion-color-danger);
+        --color: var(--ion-color-danger-contrast);
+      }
+    }
+  }
+  
+  &[fill="clear"] {
+    --color: var(--ion-color-primary);
+    font-weight: 500;
+    
+    &:hover {
+      --background: var(--ion-color-light-shade);
+    }
+  }
+}
+
+// Section Toggle Animation
+ion-card-header {
+  ion-card-title {
+    ion-icon[slot="end"] {
+      &.chevron-up {
+        transform: rotate(0deg);
+      }
+      
+      &.chevron-down {
+        transform: rotate(180deg);
+      }
+    }
+  }
+}
+
+// Responsive Design
+@media (max-width: 576px) {
+  ion-card {
+    margin: 12px;
+  }
+  
+  ion-card-header {
+    padding: 12px;
+    
+    ion-card-title {
+      font-size: 16px;
+      
+      ion-icon {
+        font-size: 18px;
+      }
+    }
+  }
+  
+  ion-card-content {
+    padding: 12px;
+  }
+  
+  ion-avatar {
+    width: 50px;
+    height: 50px;
+  }
+}
+
+// Dark Mode Support
+@media (prefers-color-scheme: dark) {
+  ion-card {
+    --background: var(--ion-color-dark);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+  
+  ion-card-header {
+    &:hover {
+      background-color: var(--ion-color-dark-shade);
+    }
+    
+    ion-card-title {
+      color: var(--ion-color-light);
+    }
+  }
+  
+  ion-item {
+    ion-input, ion-select, ion-datetime {
+      --background: var(--ion-color-dark-shade);
+      border-color: var(--ion-color-dark-shade);
+      
+      &:focus-within {
+        --background: var(--ion-color-dark-tint);
+        border-color: var(--ion-color-primary);
+      }
+    }
+    
+    ion-toggle {
+      --background: var(--ion-color-dark-shade);
+    }
+  }
+  
+  ion-button[fill="clear"] {
+    &:hover {
+      --background: var(--ion-color-dark-shade);
+    }
+  }
+}
+
+// High Contrast Mode Support
+@media (prefers-contrast: high) {
+  ion-card {
+    border: 2px solid var(--ion-color-dark);
+  }
+  
+  ion-item {
+    ion-input, ion-select, ion-datetime {
+      border-width: 2px;
+    }
+  }
+  
+  ion-button {
+    border: 2px solid currentColor;
+  }
+}
+
+// Animation for Section Toggle
+ion-card-content {
+  animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Focus States for Accessibility
+ion-input:focus-within,
+ion-select:focus-within,
+ion-datetime:focus-within {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 2px;
+}
+
+ion-card-header:focus {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 2px;
+}
+
+// Loading States
+ion-spinner {
+  margin-right: 8px;
+}
+
+// Status Colors
+.status-success {
+  --color: var(--ion-color-success);
+}
+
+.status-warning {
+  --color: var(--ion-color-warning);
+}
+
+.status-danger {
+  --color: var(--ion-color-danger);
+}
+
+// About Section
+.about-section {
+  ion-item {
+    ion-label {
+      h3 {
+        font-weight: 600;
+        color: var(--ion-color-dark);
+        margin-bottom: 4px;
+      }
+      
+      p {
+        color: var(--ion-color-medium);
+        font-size: 14px;
+        margin: 2px 0;
+      }
+    }
+  }
+}
+
+// Profile Section
+.profile-section {
+  ion-item {
+    ion-label {
+      h3 {
+        font-weight: 600;
+        color: var(--ion-color-dark);
+        margin-bottom: 4px;
+      }
+      
+      p {
+        color: var(--ion-color-medium);
+        font-size: 14px;
+        margin: 2px 0;
+      }
+    }
+  }
+}
+
+// Print Styles
+@media print {
+  ion-header,
+  ion-fab {
+    display: none !important;
+  }
+  
+  ion-card {
+    break-inside: avoid;
+    box-shadow: none;
+    border: 1px solid #ccc;
+  }
+} 

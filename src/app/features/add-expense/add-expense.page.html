@@ -1,0 +1,316 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="goBack()">
+        <ion-icon name="close"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Add Expense</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="onSubmit()" [disabled]="!expenseForm.valid">
+        <ion-icon name="checkmark"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <form [formGroup]="expenseForm" (ngSubmit)="onSubmit()">
+    
+    <!-- OCR Scanning Section -->
+    <ion-card *ngIf="!scannedReceiptData">
+      <ion-card-header>
+        <ion-card-title>Quick Add with Receipt</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-grid>
+          <ion-row>
+            <ion-col size="6">
+              <ion-button expand="block" fill="outline" (click)="scanReceipt()" [disabled]="isProcessingOCR">
+                <ion-icon name="camera" slot="start"></ion-icon>
+                <ion-spinner name="crescent" *ngIf="isProcessingOCR"></ion-spinner>
+                {{ isProcessingOCR ? 'Processing...' : 'Scan Receipt' }}
+              </ion-button>
+            </ion-col>
+            <ion-col size="6">
+              <ion-button expand="block" fill="outline" (click)="selectImageFromGallery()" [disabled]="isProcessingOCR">
+                <ion-icon name="images" slot="start"></ion-icon>
+                <ion-spinner name="crescent" *ngIf="isProcessingOCR"></ion-spinner>
+                {{ isProcessingOCR ? 'Processing...' : 'From Gallery' }}
+              </ion-button>
+            </ion-col>
+          </ion-row>
+        </ion-grid>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Scanned Receipt Data -->
+    <ion-card *ngIf="scannedReceiptData" color="success">
+      <ion-card-header>
+        <ion-card-title>Receipt Scanned Successfully!</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-list>
+          <ion-item>
+            <ion-label>
+              <h3>Amount: {{ scannedReceiptData.totalAmount | currency:'USD' }}</h3>
+              <p>Vendor: {{ scannedReceiptData.vendor }}</p>
+              <p>Date: {{ scannedReceiptData.date | date:'shortDate' }}</p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
+        <ion-button fill="clear" (click)="scannedReceiptData = null">
+          <ion-icon name="refresh" slot="start"></ion-icon>
+          Rescan Receipt
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Basic Information -->
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Basic Information</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        
+        <!-- Amount -->
+        <ion-item>
+          <ion-label position="stacked">Amount *</ion-label>
+          <ion-input 
+            type="number" 
+            formControlName="amount" 
+            placeholder="0.00"
+            [class.ion-invalid]="expenseForm.get('amount')?.invalid && expenseForm.get('amount')?.touched">
+          </ion-input>
+          <ion-note slot="error" *ngIf="expenseForm.get('amount')?.invalid && expenseForm.get('amount')?.touched">
+            Please enter a valid amount
+          </ion-note>
+        </ion-item>
+
+        <!-- Quick Amount Buttons -->
+        <div class="quick-amounts">
+          <ion-button size="small" fill="outline" (click)="setQuickAmount(5)">$5</ion-button>
+          <ion-button size="small" fill="outline" (click)="setQuickAmount(10)">$10</ion-button>
+          <ion-button size="small" fill="outline" (click)="setQuickAmount(20)">$20</ion-button>
+          <ion-button size="small" fill="outline" (click)="setQuickAmount(50)">$50</ion-button>
+          <ion-button size="small" fill="outline" (click)="setQuickAmount(100)">$100</ion-button>
+        </div>
+
+        <!-- Category -->
+        <ion-item>
+          <ion-label position="stacked">Category *</ion-label>
+          <ion-select formControlName="category" placeholder="Select category">
+            <ion-select-option *ngFor="let category of categories$ | async" [value]="category.name">
+              <ion-icon [name]="category.icon" [style.color]="category.color"></ion-icon>
+              {{ category.name }}
+            </ion-select-option>
+          </ion-select>
+          <ion-note slot="error" *ngIf="expenseForm.get('category')?.invalid && expenseForm.get('category')?.touched">
+            Please select a category
+          </ion-note>
+        </ion-item>
+
+        <!-- Description -->
+        <ion-item>
+          <ion-label position="stacked">Description *</ion-label>
+          <ion-input 
+            formControlName="description" 
+            placeholder="What was this expense for?"
+            [class.ion-invalid]="expenseForm.get('description')?.invalid && expenseForm.get('description')?.touched">
+          </ion-input>
+          <ion-note slot="error" *ngIf="expenseForm.get('description')?.invalid && expenseForm.get('description')?.touched">
+            Please enter a description
+          </ion-note>
+        </ion-item>
+
+        <!-- Date -->
+        <ion-item>
+          <ion-label position="stacked">Date *</ion-label>
+          <ion-datetime 
+            formControlName="date" 
+            presentation="date"
+            [class.ion-invalid]="expenseForm.get('date')?.invalid && expenseForm.get('date')?.touched">
+          </ion-datetime>
+          <ion-note slot="error" *ngIf="expenseForm.get('date')?.invalid && expenseForm.get('date')?.touched">
+            Please select a date
+          </ion-note>
+        </ion-item>
+
+        <!-- Payment Method -->
+        <ion-item>
+          <ion-label position="stacked">Payment Method *</ion-label>
+          <ion-select formControlName="paymentMethod" placeholder="Select payment method">
+            <ion-select-option *ngFor="let method of paymentMethods$ | async" [value]="method.name">
+              <ion-icon [name]="method.icon"></ion-icon>
+              {{ method.name }}
+            </ion-select-option>
+          </ion-select>
+          <ion-note slot="error" *ngIf="expenseForm.get('paymentMethod')?.invalid && expenseForm.get('paymentMethod')?.touched">
+            Please select a payment method
+          </ion-note>
+        </ion-item>
+
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Advanced Options Toggle -->
+    <ion-card>
+      <ion-card-content>
+        <ion-button fill="clear" (click)="toggleAdvancedOptions()">
+          <ion-icon [name]="showAdvancedOptions ? 'chevron-up' : 'chevron-down'" slot="start"></ion-icon>
+          {{ showAdvancedOptions ? 'Hide' : 'Show' }} Advanced Options
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Advanced Options -->
+    <div *ngIf="showAdvancedOptions">
+      
+      <!-- Additional Information -->
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title>Additional Information</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          
+          <!-- Vendor -->
+          <ion-item>
+            <ion-label position="stacked">Vendor/Store</ion-label>
+            <ion-input formControlName="vendor" placeholder="Store or vendor name"></ion-input>
+          </ion-item>
+
+          <!-- Tags -->
+          <ion-item>
+            <ion-label position="stacked">Tags</ion-label>
+            <ion-input formControlName="tags" placeholder="work, personal, urgent (comma separated)"></ion-input>
+          </ion-item>
+
+          <!-- Quick Tags -->
+          <div class="quick-tags">
+            <ion-button size="small" fill="outline" (click)="addTag('work')">Work</ion-button>
+            <ion-button size="small" fill="outline" (click)="addTag('personal')">Personal</ion-button>
+            <ion-button size="small" fill="outline" (click)="addTag('urgent')">Urgent</ion-button>
+            <ion-button size="small" fill="outline" (click)="addTag('business')">Business</ion-button>
+          </div>
+
+          <!-- Notes -->
+          <ion-item>
+            <ion-label position="stacked">Notes</ion-label>
+            <ion-textarea 
+              formControlName="notes" 
+              placeholder="Additional notes..."
+              rows="3">
+            </ion-textarea>
+          </ion-item>
+
+          <!-- Currency -->
+          <ion-item>
+            <ion-label position="stacked">Currency</ion-label>
+            <ion-select formControlName="currency">
+              <ion-select-option value="USD">USD ($)</ion-select-option>
+              <ion-select-option value="EUR">EUR (€)</ion-select-option>
+              <ion-select-option value="GBP">GBP (£)</ion-select-option>
+              <ion-select-option value="INR">INR (₹)</ion-select-option>
+            </ion-select>
+          </ion-item>
+
+        </ion-card-content>
+      </ion-card>
+
+      <!-- Recurring Options -->
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title>Recurring Expense</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          
+          <ion-item>
+            <ion-label>Make this a recurring expense</ion-label>
+            <ion-toggle formControlName="isRecurring" (ionChange)="toggleRecurring()"></ion-toggle>
+          </ion-item>
+
+          <div *ngIf="isRecurring">
+            <ion-item>
+              <ion-label position="stacked">Recurring Type</ion-label>
+              <ion-select formControlName="recurringType">
+                <ion-select-option *ngFor="let type of recurringTypes" [value]="type.value">
+                  {{ type.label }}
+                </ion-select-option>
+              </ion-select>
+            </ion-item>
+
+            <ion-item>
+              <ion-label position="stacked">Reminder Date</ion-label>
+              <ion-datetime 
+                formControlName="reminderDate" 
+                presentation="date"
+                placeholder="When to remind you">
+              </ion-datetime>
+            </ion-item>
+          </div>
+
+        </ion-card-content>
+      </ion-card>
+
+      <!-- Shared Expense Options -->
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title>Split Expense</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          
+          <ion-item>
+            <ion-label>Split this expense with others</ion-label>
+            <ion-toggle formControlName="isShared" (ionChange)="toggleShared()"></ion-toggle>
+          </ion-item>
+
+          <div *ngIf="isShared">
+            <ion-item>
+              <ion-label position="stacked">Share with (emails)</ion-label>
+              <ion-input 
+                formControlName="sharedWith" 
+                placeholder="email1@example.com, email2@example.com">
+              </ion-input>
+            </ion-item>
+
+            <ion-item>
+              <ion-label position="stacked">Your share amount</ion-label>
+              <ion-input 
+                type="number" 
+                formControlName="splitAmount" 
+                placeholder="Amount you're paying">
+              </ion-input>
+            </ion-item>
+          </div>
+
+        </ion-card-content>
+      </ion-card>
+
+    </div>
+
+    <!-- Voice Input -->
+    <ion-card>
+      <ion-card-content>
+        <ion-button expand="block" fill="outline" (click)="startVoiceInput()">
+          <ion-icon name="mic" slot="start"></ion-icon>
+          Voice Input
+        </ion-button>
+        <p class="ion-text-center ion-text-muted">Say "Add 50 dollars for groceries today"</p>
+      </ion-card-content>
+    </ion-card>
+
+  </form>
+
+  <!-- Submit Button -->
+  <div class="submit-section">
+    <ion-button 
+      expand="block" 
+      (click)="onSubmit()" 
+      [disabled]="!expenseForm.valid || isProcessingOCR"
+      size="large">
+      <ion-icon name="checkmark" slot="start"></ion-icon>
+      Add Expense
+    </ion-button>
+  </div>
+
+</ion-content> 

@@ -1,0 +1,234 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Dashboard</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="refreshData($event)">
+        <ion-icon name="refresh"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="refreshData($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- User Welcome Section -->
+  <div class="welcome-section">
+    <ion-card>
+      <ion-card-content>
+        <div class="welcome-content">
+          <div class="user-info">
+            <ion-avatar>
+              <img src="assets/avatar-placeholder.png" alt="User Avatar">
+            </ion-avatar>
+            <div class="user-details">
+              <h2>Welcome back!</h2>
+              <p>{{ (currentUser$ | async)?.displayName || 'User' }}</p>
+            </div>
+          </div>
+          <ion-button fill="clear" (click)="addExpense()">
+            <ion-icon name="add-circle" slot="icon-only"></ion-icon>
+          </ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Expense Overview Cards -->
+  <div class="overview-section">
+    <ion-grid>
+      <ion-row>
+        <ion-col size="6">
+          <ion-card class="overview-card">
+            <ion-card-content>
+              <div class="overview-item">
+                <ion-icon name="wallet" color="primary"></ion-icon>
+                <div class="overview-text">
+                  <h3>Total Expenses</h3>
+                  <p>{{ (totalExpenses$ | async) | currency:'USD' }}</p>
+                </div>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+        <ion-col size="6">
+          <ion-card class="overview-card">
+            <ion-card-content>
+              <div class="overview-item">
+                <ion-icon name="calendar" color="secondary"></ion-icon>
+                <div class="overview-text">
+                  <h3>{{ getMonthName(currentMonth) }}</h3>
+                  <p>{{ (monthlyExpenses$ | async) | currency:'USD' }}</p>
+                </div>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+  </div>
+
+  <!-- Category Breakdown -->
+  <div class="category-section">
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Spending by Category</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="category-list" *ngIf="(expensesByCategory$ | async) as categoryData; else noCategoryData">
+          <div class="category-item" *ngFor="let category of (categories$ | async); let i = index">
+            <div class="category-info">
+              <ion-icon [name]="category.icon" [style.color]="category.color"></ion-icon>
+              <span class="category-name">{{ category.name }}</span>
+            </div>
+            <div class="category-amount">
+              <span class="amount">{{ formatCurrency(categoryData[category.name] || 0) }}</span>
+              <span class="percentage" *ngIf="(totalExpenses$ | async) as total">
+                {{ calculatePercentage(categoryData[category.name] || 0, total) | number:'1.0-0' }}%
+              </span>
+            </div>
+          </div>
+        </div>
+        <ng-template #noCategoryData>
+          <div class="no-data">
+            <ion-icon name="bar-chart-outline" color="medium"></ion-icon>
+            <p>No expense data available</p>
+          </div>
+        </ng-template>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Recent Transactions -->
+  <div class="recent-section">
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Recent Transactions</ion-card-title>
+        <ion-button fill="clear" size="small" (click)="viewAllTransactions()">View All</ion-button>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="transaction-list" *ngIf="(recentExpenses$ | async) as recentExpenses; else noTransactions">
+          <div class="transaction-item" *ngFor="let expense of recentExpenses" (click)="viewExpense(expense)">
+            <div class="transaction-info">
+              <div class="transaction-header">
+                <span class="transaction-title">{{ expense.description }}</span>
+                <span class="transaction-amount">{{ formatCurrency(expense.amount) }}</span>
+              </div>
+              <div class="transaction-details">
+                <span class="transaction-category">
+                  <ion-icon [name]="getCategoryInfo(expense.category, (categories$ | async) || []).icon" 
+                           [style.color]="getCategoryInfo(expense.category, (categories$ | async) || []).color">
+                  </ion-icon>
+                  {{ expense.category }}
+                </span>
+                <span class="transaction-date">{{ expense.date | date:'MMM dd' }}</span>
+                <ion-badge [color]="getExpenseStatus(expense).color" *ngIf="expense.isRecurring">
+                  {{ getExpenseStatus(expense).status }}
+                </ion-badge>
+              </div>
+            </div>
+            <ion-icon name="chevron-forward" color="medium"></ion-icon>
+          </div>
+        </div>
+        <ng-template #noTransactions>
+          <div class="no-data">
+            <ion-icon name="receipt-outline" color="medium"></ion-icon>
+            <p>No recent transactions</p>
+            <ion-button fill="outline" size="small" (click)="addExpense()">
+              Add Your First Expense
+            </ion-button>
+          </div>
+        </ng-template>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Budget Overview -->
+  <div class="budget-overview" *ngIf="(activeBudgets$ | async) as activeBudgets">
+    <ion-card *ngIf="activeBudgets.length > 0">
+      <ion-card-header>
+        <ion-card-title>Budget Overview</ion-card-title>
+        <ion-button fill="clear" size="small" routerLink="/tabs/budgets">View All</ion-button>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="budget-summary" *ngFor="let budget of activeBudgets.slice(0, 2)">
+          <div class="budget-info">
+            <div class="budget-header">
+              <span class="budget-name">{{ budget.name }}</span>
+              <span class="budget-amount">{{ formatCurrency(budget.amount, budget.currency) }}</span>
+            </div>
+            <div class="budget-progress" *ngIf="getBudgetProgress(budget.id!) | async as progress">
+              <ion-progress-bar 
+                [value]="progress.percentageUsed / 100" 
+                [color]="getBudgetProgressColor(progress)">
+              </ion-progress-bar>
+              <div class="progress-text">
+                <span>{{ formatCurrency(progress.totalSpent, budget.currency) }} spent</span>
+                <span>{{ progress.percentageUsed.toFixed(1) }}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="budget-actions" *ngIf="activeBudgets.length > 2">
+          <ion-button fill="clear" size="small" routerLink="/tabs/budgets">
+            View {{ activeBudgets.length - 2 }} more budgets
+          </ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="quick-actions">
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Quick Actions</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-grid>
+          <ion-row>
+            <ion-col size="6">
+              <ion-button expand="block" fill="outline" (click)="addExpense()">
+                <ion-icon name="add-circle" slot="start"></ion-icon>
+                Add Expense
+              </ion-button>
+            </ion-col>
+            <ion-col size="6">
+              <ion-button expand="block" fill="outline" (click)="scanReceipt()">
+                <ion-icon name="camera" slot="start"></ion-icon>
+                Scan Receipt
+              </ion-button>
+            </ion-col>
+          </ion-row>
+          <ion-row>
+            <ion-col size="6">
+              <ion-button expand="block" fill="outline" routerLink="/tabs/budgets">
+                <ion-icon name="calculator" slot="start"></ion-icon>
+                Manage Budgets
+              </ion-button>
+            </ion-col>
+            <ion-col size="6">
+              <ion-button expand="block" fill="outline" routerLink="/tabs/reports">
+                <ion-icon name="bar-chart" slot="start"></ion-icon>
+                View Reports
+              </ion-button>
+            </ion-col>
+          </ion-row>
+        </ion-grid>
+      </ion-card-content>
+    </ion-card>
+  </div>
+  
+
+
+
+       
+  <!-- Floating Action Button -->
+  <ion-fab vertical="bottom" horizontal="end" slot="fixed">
+    <ion-fab-button (click)="addExpense()">
+      <ion-icon name="add"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content> 

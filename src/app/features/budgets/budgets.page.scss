@@ -1,0 +1,342 @@
+// Budgets Page Styles
+.alerts-section {
+  margin: 16px;
+  
+  .alert-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    
+    .alert-count {
+      font-weight: 600;
+      color: var(--ion-color-warning-shade);
+    }
+  }
+  
+  .alert-list {
+    .alert-item {
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: rgba(var(--ion-color-warning-rgb), 0.1);
+      border-left: 4px solid var(--ion-color-warning);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      
+      &:hover {
+        background: rgba(var(--ion-color-warning-rgb), 0.15);
+      }
+      
+      &.unread {
+        background: rgba(var(--ion-color-warning-rgb), 0.2);
+      }
+      
+      .alert-content {
+        .alert-message {
+          margin: 0 0 4px 0;
+          font-size: 14px;
+          color: var(--ion-color-dark);
+        }
+        
+        .alert-time {
+          color: var(--ion-color-medium);
+          font-size: 12px;
+        }
+      }
+    }
+  }
+}
+
+.create-form-section {
+  margin: 16px;
+  
+  .validation-error {
+    color: var(--ion-color-danger);
+    font-size: 12px;
+    margin: 4px 0 8px 16px;
+  }
+  
+  .form-actions {
+    margin-top: 24px;
+    
+    ion-button {
+      margin-bottom: 12px;
+    }
+  }
+}
+
+.budgets-section {
+  margin: 16px;
+  
+  .budget-item {
+    margin-bottom: 16px;
+    
+    .budget-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      
+      .budget-info {
+        flex: 1;
+        
+        ion-card-title {
+          font-size: 18px;
+          font-weight: 600;
+          margin-bottom: 4px;
+        }
+        
+        ion-card-subtitle {
+          font-size: 14px;
+          color: var(--ion-color-medium);
+        }
+      }
+      
+      .budget-actions {
+        display: flex;
+        gap: 4px;
+      }
+    }
+    
+    .budget-progress {
+      margin: 16px 0;
+      
+      .progress-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        
+        .progress-label {
+          font-weight: 600;
+          color: var(--ion-color-dark);
+        }
+        
+        .progress-percentage {
+          font-weight: 600;
+          color: var(--ion-color-primary);
+        }
+      }
+      
+      ion-progress-bar {
+        height: 8px;
+        border-radius: 4px;
+        margin-bottom: 12px;
+      }
+      
+      .progress-details {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 16px;
+        
+        .progress-item {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          
+          .label {
+            font-size: 14px;
+            color: var(--ion-color-medium);
+          }
+          
+          .value {
+            font-weight: 600;
+            color: var(--ion-color-dark);
+            
+            &.negative {
+              color: var(--ion-color-danger);
+            }
+          }
+        }
+      }
+      
+      .budget-status {
+        text-align: center;
+        margin-top: 12px;
+        
+        ion-badge {
+          padding: 8px 16px;
+          font-size: 12px;
+          
+          ion-icon {
+            margin-right: 4px;
+          }
+        }
+      }
+    }
+    
+    .budget-categories {
+      margin-top: 20px;
+      
+      h4 {
+        margin: 0 0 12px 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--ion-color-dark);
+      }
+      
+      .category-list {
+        .category-item {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 8px 0;
+          border-bottom: 1px solid var(--ion-color-light);
+          
+          &:last-child {
+            border-bottom: none;
+          }
+          
+          .category-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            
+            ion-icon {
+              font-size: 16px;
+            }
+            
+            .category-name {
+              font-size: 14px;
+              color: var(--ion-color-dark);
+            }
+          }
+          
+          .category-amount {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 2px;
+            
+            .allocated {
+              font-size: 12px;
+              color: var(--ion-color-medium);
+            }
+            
+            .spent {
+              font-size: 14px;
+              font-weight: 600;
+              color: var(--ion-color-dark);
+            }
+          }
+        }
+      }
+    }
+  }
+  
+  .no-budgets {
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      
+      ion-icon {
+        margin-bottom: 16px;
+        opacity: 0.5;
+      }
+      
+      h3 {
+        margin: 0 0 8px 0;
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--ion-color-dark);
+      }
+      
+      p {
+        margin: 0 0 24px 0;
+        color: var(--ion-color-medium);
+        line-height: 1.5;
+      }
+    }
+  }
+}
+
+// Responsive Design
+@media (max-width: 768px) {
+  .budgets-section {
+    .budget-item {
+      .budget-progress {
+        .progress-details {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+      }
+    }
+  }
+}
+
+// Dark Mode Support
+@media (prefers-color-scheme: dark) {
+  .alerts-section {
+    .alert-list {
+      .alert-item {
+        background: rgba(var(--ion-color-warning-rgb), 0.2);
+        
+        &:hover {
+          background: rgba(var(--ion-color-warning-rgb), 0.25);
+        }
+        
+        &.unread {
+          background: rgba(var(--ion-color-warning-rgb), 0.3);
+        }
+      }
+    }
+  }
+  
+  .budgets-section {
+    .budget-item {
+      .budget-categories {
+        .category-list {
+          .category-item {
+            border-bottom-color: var(--ion-color-medium);
+          }
+        }
+      }
+    }
+  }
+}
+
+// Animation Classes
+.budget-item {
+  animation: slideInUp 0.3s ease-out;
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Loading States
+.budget-progress {
+  &.loading {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+}
+
+// Accessibility
+.alert-item:focus,
+.budget-actions ion-button:focus {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 2px;
+}
+
+// Print Styles
+@media print {
+  .budget-actions,
+  .form-actions,
+  ion-fab {
+    display: none !important;
+  }
+  
+  .budget-item {
+    break-inside: avoid;
+    margin-bottom: 20px;
+  }
+} 

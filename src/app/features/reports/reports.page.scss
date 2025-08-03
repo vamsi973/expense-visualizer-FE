@@ -1,0 +1,322 @@
+// Reports Page Styles
+ion-content {
+  --background: var(--ion-color-light);
+}
+
+// Summary Section
+.summary-section {
+  padding: 16px;
+  
+  .summary-card {
+    margin: 0;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    
+    .summary-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      
+      ion-icon {
+        font-size: 24px;
+        padding: 8px;
+        border-radius: 8px;
+        background: var(--ion-color-primary-tint);
+      }
+      
+      .summary-text {
+        flex: 1;
+        
+        h3 {
+          margin: 0;
+          font-size: 14px;
+          font-weight: 500;
+          color: var(--ion-color-medium);
+        }
+        
+        p {
+          margin: 4px 0 0 0;
+          font-size: 18px;
+          font-weight: 600;
+          color: var(--ion-color-dark);
+        }
+      }
+    }
+  }
+}
+
+// Charts Section
+.charts-section {
+  .chart-container {
+    position: relative;
+    height: 300px;
+    width: 100%;
+    
+    canvas {
+      max-height: 100%;
+      max-width: 100%;
+    }
+  }
+}
+
+// Card Styles
+ion-card {
+  margin: 16px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  
+  ion-card-header {
+    padding: 16px 16px 8px;
+    
+    ion-card-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ion-color-dark);
+    }
+  }
+  
+  ion-card-content {
+    padding: 8px 16px 16px;
+  }
+}
+
+// Form Items
+ion-item {
+  --border-radius: 8px;
+  --padding-start: 0;
+  --padding-end: 0;
+  margin-bottom: 12px;
+  
+  ion-label {
+    font-weight: 500;
+    color: var(--ion-color-dark);
+    margin-bottom: 8px;
+  }
+  
+  ion-input, ion-select {
+    --padding-start: 12px;
+    --padding-end: 12px;
+    --border-radius: 8px;
+    --background: var(--ion-color-light-shade);
+    border: 1px solid var(--ion-color-light-shade);
+    
+    &:focus-within {
+      --background: var(--ion-color-light);
+      border-color: var(--ion-color-primary);
+    }
+  }
+}
+
+// Button Styles
+ion-button {
+  --border-radius: 8px;
+  font-weight: 500;
+  
+  &[fill="outline"] {
+    --border-color: var(--ion-color-primary);
+    --color: var(--ion-color-primary);
+    
+    &:hover {
+      --background: var(--ion-color-primary);
+      --color: var(--ion-color-primary-contrast);
+    }
+  }
+}
+
+// List Styles
+ion-list {
+  ion-item {
+    --border-radius: 8px;
+    margin-bottom: 8px;
+    
+    ion-label {
+      h3 {
+        font-weight: 600;
+        color: var(--ion-color-dark);
+        margin-bottom: 4px;
+      }
+      
+      p {
+        color: var(--ion-color-medium);
+        font-size: 14px;
+        margin: 2px 0;
+      }
+    }
+    
+    ion-note {
+      font-weight: 600;
+      font-size: 16px;
+    }
+  }
+}
+
+// No Data State
+.no-data {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--ion-color-medium);
+  
+  ion-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+  
+  p {
+    margin: 0;
+    font-size: 16px;
+  }
+}
+
+// Responsive Design
+@media (max-width: 576px) {
+  .summary-section {
+    padding: 12px;
+  }
+  
+  ion-card {
+    margin: 12px;
+  }
+  
+  .chart-container {
+    height: 250px;
+  }
+  
+  .summary-item {
+    .summary-text {
+      p {
+        font-size: 16px;
+      }
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .chart-container {
+    height: 280px;
+  }
+}
+
+// Dark Mode Support
+@media (prefers-color-scheme: dark) {
+  ion-card {
+    --background: var(--ion-color-dark);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+  
+  ion-item {
+    ion-input, ion-select {
+      --background: var(--ion-color-dark-shade);
+      border-color: var(--ion-color-dark-shade);
+      
+      &:focus-within {
+        --background: var(--ion-color-dark-tint);
+        border-color: var(--ion-color-primary);
+      }
+    }
+  }
+  
+  .summary-item {
+    .summary-text {
+      h3 {
+        color: var(--ion-color-light);
+      }
+      
+      p {
+        color: var(--ion-color-light);
+      }
+    }
+  }
+  
+  ion-list {
+    ion-item {
+      ion-label {
+        h3 {
+          color: var(--ion-color-light);
+        }
+        
+        p {
+          color: var(--ion-color-light-shade);
+        }
+      }
+    }
+  }
+}
+
+// Chart Responsive Adjustments
+@media (max-width: 480px) {
+  .chart-container {
+    height: 200px;
+  }
+  
+  // Chart options for small screens
+  .pie-chart-options {
+    .chart-legend {
+      position: bottom;
+      
+      .legend-labels {
+        box-width: 12px;
+        padding: 8px;
+        font-size: 10px;
+      }
+    }
+  }
+}
+
+// High Contrast Mode Support
+@media (prefers-contrast: high) {
+  ion-card {
+    border: 2px solid var(--ion-color-dark);
+  }
+  
+  ion-item {
+    ion-input, ion-select {
+      border-width: 2px;
+    }
+  }
+  
+  ion-button {
+    border: 2px solid currentColor;
+  }
+}
+
+// Animation for Chart Loading
+.chart-container {
+  animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Focus States for Accessibility
+ion-input:focus-within,
+ion-select:focus-within {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 2px;
+}
+
+// Print Styles
+@media print {
+  ion-header,
+  ion-fab,
+  .export-section {
+    display: none !important;
+  }
+  
+  ion-card {
+    break-inside: avoid;
+    box-shadow: none;
+    border: 1px solid #ccc;
+  }
+  
+  .chart-container {
+    height: 200px;
+  }
+} 

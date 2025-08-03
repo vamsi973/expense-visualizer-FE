@@ -1,0 +1,286 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Settings</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+
+  <!-- Profile Section -->
+  <ion-card>
+    <ion-card-header (click)="toggleSection('profile')" style="cursor: pointer;">
+      <ion-card-title>
+        <ion-icon name="person" slot="start"></ion-icon>
+        Profile
+        <ion-icon [name]="showProfileSection ? 'chevron-up' : 'chevron-down'" slot="end"></ion-icon>
+      </ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content *ngIf="showProfileSection">
+      <ion-item>
+        <ion-avatar slot="start">
+          <img [src]="profileData.photoURL || 'assets/avatar-placeholder.png'" alt="Profile Picture">
+        </ion-avatar>
+        <ion-label>
+          <h3>{{ profileData.displayName }}</h3>
+          <p>{{ profileData.email }}</p>
+        </ion-label>
+        <ion-button fill="clear" slot="end" (click)="changeProfilePicture()">
+          <ion-icon name="camera"></ion-icon>
+        </ion-button>
+      </ion-item>
+
+      <ion-item>
+        <ion-label position="stacked">Display Name</ion-label>
+        <ion-input [(ngModel)]="profileData.displayName" placeholder="Your name"></ion-input>
+      </ion-item>
+
+      <ion-item>
+        <ion-label position="stacked">Email</ion-label>
+        <ion-input [(ngModel)]="profileData.email" type="email" placeholder="your@email.com"></ion-input>
+      </ion-item>
+
+      <ion-button expand="block" (click)="updateProfile()">
+        <ion-icon name="save" slot="start"></ion-icon>
+        Update Profile
+      </ion-button>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Notification Settings -->
+  <ion-card>
+    <ion-card-header (click)="toggleSection('notifications')" style="cursor: pointer;">
+      <ion-card-title>
+        <ion-icon name="notifications" slot="start"></ion-icon>
+        Notifications
+        <ion-icon [name]="showNotificationSection ? 'chevron-up' : 'chevron-down'" slot="end"></ion-icon>
+      </ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content *ngIf="showNotificationSection">
+      <ion-item>
+        <ion-label>Bill Reminders</ion-label>
+        <ion-toggle [(ngModel)]="notificationSettings.billReminders"></ion-toggle>
+      </ion-item>
+
+      <ion-item>
+        <ion-label>Budget Alerts</ion-label>
+        <ion-toggle [(ngModel)]="notificationSettings.budgetAlerts"></ion-toggle>
+      </ion-item>
+
+      <ion-item>
+        <ion-label>Shared Expenses</ion-label>
+        <ion-toggle [(ngModel)]="notificationSettings.sharedExpenses"></ion-toggle>
+      </ion-item>
+
+      <ion-item>
+        <ion-label>System Notifications</ion-label>
+        <ion-toggle [(ngModel)]="notificationSettings.systemNotifications"></ion-toggle>
+      </ion-item>
+
+      <ion-item>
+        <ion-label position="stacked">Reminder Time</ion-label>
+        <ion-datetime-button datetime="reminderTime"></ion-datetime-button>
+        <ion-datetime id="reminderTime" [(ngModel)]="notificationSettings.reminderTime" presentation="time"
+          display-format="HH:mm">
+        </ion-datetime>
+      </ion-item>
+
+      <ion-item>
+        <ion-label position="stacked">Notification Frequency</ion-label>
+        <ion-select [(ngModel)]="notificationSettings.frequency">
+          <ion-select-option value="immediate">Immediate</ion-select-option>
+          <ion-select-option value="daily">Daily</ion-select-option>
+          <ion-select-option value="weekly">Weekly</ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-button expand="block" fill="outline" (click)="testNotification()">
+        <ion-icon name="send" slot="start"></ion-icon>
+        Test Notification
+      </ion-button>
+
+      <ion-button expand="block" (click)="updateNotificationSettings()">
+        <ion-icon name="save" slot="start"></ion-icon>
+        Save Notification Settings
+      </ion-button>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- App Settings -->
+  <ion-card>
+    <ion-card-header (click)="toggleSection('app')" style="cursor: pointer;">
+      <ion-card-title>
+        <ion-icon name="settings" slot="start"></ion-icon>
+        App Settings
+        <ion-icon [name]="showAppSection ? 'chevron-up' : 'chevron-down'" slot="end"></ion-icon>
+      </ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content *ngIf="showAppSection">
+      <ion-item>
+        <ion-label position="stacked">Theme</ion-label>
+        <ion-select [(ngModel)]="appSettings.theme" (ionChange)="changeTheme()">
+          <ion-select-option value="light">Light</ion-select-option>
+          <ion-select-option value="dark">Dark</ion-select-option>
+          <ion-select-option value="auto">Auto</ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-item>
+        <ion-label position="stacked">Currency</ion-label>
+        <ion-select [(ngModel)]="appSettings.currency">
+          <ion-select-option value="USD">USD ($)</ion-select-option>
+          <ion-select-option value="EUR">EUR (€)</ion-select-option>
+          <ion-select-option value="GBP">GBP (£)</ion-select-option>
+          <ion-select-option value="INR">INR (₹)</ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-item>
+        <ion-label position="stacked">Language</ion-label>
+        <ion-select [(ngModel)]="appSettings.language">
+          <ion-select-option value="en">English</ion-select-option>
+          <ion-select-option value="es">Español</ion-select-option>
+          <ion-select-option value="fr">Français</ion-select-option>
+          <ion-select-option value="de">Deutsch</ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-item>
+        <ion-label>Biometric Authentication</ion-label>
+        <ion-toggle [(ngModel)]="appSettings.biometricAuth" (ionChange)="toggleBiometricAuth()"></ion-toggle>
+      </ion-item>
+
+      <ion-item>
+        <ion-label>Location Tracking</ion-label>
+        <ion-toggle [(ngModel)]="appSettings.locationTracking"></ion-toggle>
+      </ion-item>
+
+      <ion-item>
+        <ion-label>Auto-categorization</ion-label>
+        <ion-toggle [(ngModel)]="appSettings.autoCategorization"></ion-toggle>
+      </ion-item>
+
+      <ion-button expand="block" (click)="updateAppSettings()">
+        <ion-icon name="save" slot="start"></ion-icon>
+        Save App Settings
+      </ion-button>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Data Management -->
+  <ion-card>
+    <ion-card-header (click)="toggleSection('data')" style="cursor: pointer;">
+      <ion-card-title>
+        <ion-icon name="cloud" slot="start"></ion-icon>
+        Data Management
+        <ion-icon [name]="showDataSection ? 'chevron-up' : 'chevron-down'" slot="end"></ion-icon>
+      </ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content *ngIf="showDataSection">
+      <ion-item>
+        <ion-label>Cloud Sync</ion-label>
+        <ion-toggle [(ngModel)]="dataSettings.dataSync"></ion-toggle>
+      </ion-item>
+
+      <ion-item>
+        <ion-label position="stacked">Backup Frequency</ion-label>
+        <ion-select [(ngModel)]="dataSettings.backupFrequency">
+          <ion-select-option value="daily">Daily</ion-select-option>
+          <ion-select-option value="weekly">Weekly</ion-select-option>
+          <ion-select-option value="monthly">Monthly</ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-button expand="block" fill="outline" (click)="exportData()">
+        <ion-icon name="download" slot="start"></ion-icon>
+        Export Data
+      </ion-button>
+
+      <ion-button expand="block" fill="outline" (click)="backupData()">
+        <ion-icon name="cloud-upload" slot="start"></ion-icon>
+        Backup Data
+      </ion-button>
+
+      <ion-button expand="block" fill="outline" (click)="restoreData()">
+        <ion-icon name="cloud-download" slot="start"></ion-icon>
+        Restore Data
+      </ion-button>
+
+      <ion-button expand="block" fill="outline" color="warning" (click)="clearAllData()">
+        <ion-icon name="trash" slot="start"></ion-icon>
+        Clear All Data
+      </ion-button>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Account Management -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>
+        <ion-icon name="shield" slot="start"></ion-icon>
+        Account
+      </ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content>
+      <ion-button expand="block" fill="outline" (click)="changePassword()">
+        <ion-icon name="key" slot="start"></ion-icon>
+        Change Password
+      </ion-button>
+
+      <ion-button expand="block" fill="outline" color="warning" (click)="deleteAccount()">
+        <ion-icon name="person-remove" slot="start"></ion-icon>
+        Delete Account
+      </ion-button>
+
+      <ion-button expand="block" fill="outline" color="danger" (click)="signOut()">
+        <ion-icon name="log-out" slot="start"></ion-icon>
+        Sign Out
+      </ion-button>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- About Section -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>
+        <ion-icon name="information-circle" slot="start"></ion-icon>
+        About
+      </ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content>
+      <ion-item>
+        <ion-label>
+          <h3>Expense Tracker</h3>
+          <p>Version 1.0.0</p>
+          <p>Built with Ionic & Angular</p>
+        </ion-label>
+      </ion-item>
+
+      <ion-button expand="block" fill="clear">
+        <ion-icon name="document-text" slot="start"></ion-icon>
+        Privacy Policy
+      </ion-button>
+
+      <ion-button expand="block" fill="clear">
+        <ion-icon name="document-text" slot="start"></ion-icon>
+        Terms of Service
+      </ion-button>
+
+      <ion-button expand="block" fill="clear">
+        <ion-icon name="help-circle" slot="start"></ion-icon>
+        Help & Support
+      </ion-button>
+
+      <ion-button expand="block" fill="clear">
+        <ion-icon name="star" slot="start"></ion-icon>
+        Rate App
+      </ion-button>
+    </ion-card-content>
+  </ion-card>
+
+</ion-content>

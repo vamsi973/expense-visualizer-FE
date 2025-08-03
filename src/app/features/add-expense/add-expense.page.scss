@@ -1,0 +1,230 @@
+// Add Expense Page Styles
+ion-content {
+  --background: var(--ion-color-light);
+}
+
+// Quick Amount Buttons
+.quick-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+  
+  ion-button {
+    --border-radius: 20px;
+    --padding-start: 12px;
+    --padding-end: 12px;
+    font-size: 14px;
+  }
+}
+
+// Quick Tags
+.quick-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+  
+  ion-button {
+    --border-radius: 16px;
+    --padding-start: 10px;
+    --padding-end: 10px;
+    font-size: 12px;
+  }
+}
+
+// Submit Section
+.submit-section {
+  padding: 20px;
+  background: var(--ion-color-light);
+  border-top: 1px solid var(--ion-color-light-shade);
+  
+  ion-button {
+    --border-radius: 12px;
+    --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    font-weight: 600;
+  }
+}
+
+// Card Styles
+ion-card {
+  margin: 16px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  
+  ion-card-header {
+    padding: 16px 16px 8px;
+    
+    ion-card-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ion-color-dark);
+    }
+  }
+  
+  ion-card-content {
+    padding: 8px 16px 16px;
+  }
+}
+
+// Form Items
+ion-item {
+  --border-radius: 8px;
+  --padding-start: 0;
+  --padding-end: 0;
+  margin-bottom: 12px;
+  
+  ion-label {
+    font-weight: 500;
+    color: var(--ion-color-dark);
+    margin-bottom: 8px;
+  }
+  
+  ion-input, ion-select, ion-textarea, ion-datetime {
+    --padding-start: 12px;
+    --padding-end: 12px;
+    --border-radius: 8px;
+    --background: var(--ion-color-light-shade);
+    border: 1px solid var(--ion-color-light-shade);
+    
+    &:focus-within {
+      --background: var(--ion-color-light);
+      border-color: var(--ion-color-primary);
+    }
+  }
+  
+  &.ion-invalid {
+    ion-input, ion-select, ion-textarea, ion-datetime {
+      border-color: var(--ion-color-danger);
+    }
+  }
+}
+
+// Toggle Styles
+ion-toggle {
+  --background: var(--ion-color-light-shade);
+  --background-checked: var(--ion-color-primary);
+  --handle-background: var(--ion-color-light);
+  --handle-background-checked: var(--ion-color-primary-contrast);
+}
+
+// Button Styles
+ion-button {
+  --border-radius: 8px;
+  font-weight: 500;
+  
+  &[fill="outline"] {
+    --border-color: var(--ion-color-primary);
+    --color: var(--ion-color-primary);
+    
+    &:hover {
+      --background: var(--ion-color-primary);
+      --color: var(--ion-color-primary-contrast);
+    }
+  }
+}
+
+// Success Card
+ion-card[color="success"] {
+  --background: var(--ion-color-success-tint);
+  --color: var(--ion-color-success-shade);
+  
+  ion-card-header {
+    ion-card-title {
+      color: var(--ion-color-success-shade);
+    }
+  }
+}
+
+// Loading States
+ion-spinner {
+  margin-right: 8px;
+}
+
+// Responsive Design
+@media (max-width: 576px) {
+  ion-card {
+    margin: 12px;
+  }
+  
+  .quick-amounts, .quick-tags {
+    gap: 6px;
+    
+    ion-button {
+      font-size: 12px;
+      --padding-start: 8px;
+      --padding-end: 8px;
+    }
+  }
+  
+  .submit-section {
+    padding: 16px;
+  }
+}
+
+// Dark Mode Support
+@media (prefers-color-scheme: dark) {
+  ion-card {
+    --background: var(--ion-color-dark);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+  
+  ion-item {
+    ion-input, ion-select, ion-textarea, ion-datetime {
+      --background: var(--ion-color-dark-shade);
+      border-color: var(--ion-color-dark-shade);
+      
+      &:focus-within {
+        --background: var(--ion-color-dark-tint);
+        border-color: var(--ion-color-primary);
+      }
+    }
+  }
+  
+  .submit-section {
+    background: var(--ion-color-dark);
+    border-top-color: var(--ion-color-dark-shade);
+  }
+}
+
+// Animation for Advanced Options
+.advanced-options {
+  animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Focus States for Accessibility
+ion-input:focus-within,
+ion-select:focus-within,
+ion-textarea:focus-within,
+ion-datetime:focus-within {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 2px;
+}
+
+// High Contrast Mode Support
+@media (prefers-contrast: high) {
+  ion-card {
+    border: 2px solid var(--ion-color-dark);
+  }
+  
+  ion-item {
+    ion-input, ion-select, ion-textarea, ion-datetime {
+      border-width: 2px;
+    }
+  }
+  
+  ion-button {
+    border: 2px solid currentColor;
+  }
+} 
