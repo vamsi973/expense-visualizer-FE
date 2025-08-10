@@ -1,6 +1,7 @@
 export interface Budget {
+  _id?: string,
   id?: string;
-  userId: string;
+  userId?: string;
   name: string;
   amount: number;
   currency: string;

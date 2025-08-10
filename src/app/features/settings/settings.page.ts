@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonicModule, AlertController, ToastController } from '@ionic/angular';
 import { Observable } from 'rxjs';
+import { take } from 'rxjs/operators';
 import { User, UserPreferences } from '../../shared/models/user.model';
 import { AuthService } from 'src/app/services/auth.service';
 import { NotificationService } from 'src/app/services/notification.service';
@@ -74,32 +75,37 @@ export class SettingsPage implements OnInit {
   }
 
   private async loadUserData(): Promise<void> {
-    const user = await this.currentUser$.toPromise();
-    const preferences = await this.userPreferences$.toPromise();
+    // Use firstValueFrom instead of deprecated toPromise()
+    try {
+      const user = await this.currentUser$.pipe(take(1)).toPromise();
+      const preferences = await this.userPreferences$.pipe(take(1)).toPromise();
 
-    if (user) {
-      this.profileData = {
-        displayName: user.displayName,
-        email: user.email,
-        photoURL: user.photoURL || ''
-      };
-    }
+      if (user) {
+        this.profileData = {
+          displayName: user.displayName || '',
+          email: user.email || '',
+          photoURL: user.photoURL || ''
+        };
+      }
 
-    if (preferences) {
-      this.appSettings = {
-        theme: preferences.defaultCurrency ? 'light' : 'light',
-        currency: preferences.defaultCurrency,
-        language: 'en',
-        biometricAuth: preferences.biometricAuth,
-        locationTracking: preferences.locationTracking,
-        autoCategorization: preferences.autoCategorization
-      };
+      if (preferences) {
+        this.appSettings = {
+          theme: preferences.defaultCurrency ? 'light' : 'light',
+          currency: preferences.defaultCurrency || 'USD',
+          language: 'en',
+          biometricAuth: preferences.biometricAuth || false,
+          locationTracking: preferences.locationTracking || false,
+          autoCategorization: preferences.autoCategorization || true
+        };
 
-      this.dataSettings = {
-        dataSync: preferences.dataSync,
-        backupFrequency: preferences.backupFrequency,
-        exportFormat: 'CSV'
-      };
+        this.dataSettings = {
+          dataSync: preferences.dataSync || true,
+          backupFrequency: preferences.backupFrequency || 'weekly',
+          exportFormat: 'CSV'
+        };
+      }
+    } catch (error) {
+      console.error('Error loading user data:', error);
     }
   }
 

@@ -76,15 +76,15 @@ export class BudgetsPage implements OnInit {
     if (this.budgetForm.valid) {
       try {
         const formValue = this.budgetForm.value;
-        // const currentUser = await this.currentUser$.toPromise();
+        const currentUser = await this.currentUser$.pipe(take(1)).toPromise();
 
-        // if (!currentUser) {
-        //   this.showToast('Please log in to create budgets', 'danger');
-        //   return;
-        // }
+        if (!currentUser) {
+          this.showToast('Please log in to create budgets', 'danger');
+          return;
+        }
 
         const budgetData = {
-          userId: "",
+          userId: currentUser.id,
           name: formValue.name,
           amount: formValue.amount,
           currency: formValue.currency,
@@ -170,7 +170,7 @@ export class BudgetsPage implements OnInit {
           role: 'destructive',
           handler: async () => {
             try {
-              await this.budgetService.deleteBudget(budget.id!).toPromise();
+              await this.budgetService.deleteBudget(budget._id!).toPromise();
               this.showToast('Budget deleted successfully', 'success');
             } catch (error) {
               console.error('Error deleting budget:', error);

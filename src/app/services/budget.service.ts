@@ -1,11 +1,13 @@
 import { Injectable } from '@angular/core';
 import { Observable, BehaviorSubject, of, combineLatest } from 'rxjs';
-import { map, tap, switchMap } from 'rxjs/operators';
+import { map, tap, switchMap, catchError } from 'rxjs/operators';
 import { Budget, BudgetCategory, BudgetProgress, BudgetAlert } from './../shared/models/budget.model';
 import { Expense } from './../shared/models/expense.model';
 import { ExpenseService } from './expense.service';
 import { NotificationService } from './notification.service';
 import { AuthService } from './auth.service';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
@@ -17,66 +19,78 @@ export class BudgetService {
   public budgets$ = this.budgetsSubject.asObservable();
   public budgetAlerts$ = this.budgetAlertsSubject.asObservable();
 
+  private apiUrl = `${environment.apiUrl}/budgets`;
+
   constructor(
+    private http: HttpClient,
     private expenseService: ExpenseService,
     private notificationService: NotificationService,
     private authService: AuthService
   ) {
-    this.loadBudgetsFromStorage();
+    this.loadBudgetsFromAPI();
     this.loadBudgetAlertsFromStorage();
     this.setupBudgetMonitoring();
   }
 
   // CRUD Operations
   createBudget(budget: Omit<Budget, 'id' | 'createdAt' | 'updatedAt'>): Observable<Budget> {
-    console.log("budget data",budget)
-    const newBudget: Budget = {
-      ...budget,
-      id: this.generateId(),
-      createdAt: new Date(),
-      updatedAt: new Date()
-    };
+    console.log("budget data", budget);
 
-    const currentBudgets = this.budgetsSubject.value;
-    const updatedBudgets = [...currentBudgets, newBudget];
-    
-    this.budgetsSubject.next(updatedBudgets);
-    this.saveBudgetsToStorage(updatedBudgets);
-
-    return of(newBudget);
+    return this.http.post<{ success: boolean, message: string, data: { budget: Budget } }>(this.apiUrl, budget)
+      .pipe(
+        tap(response => {
+          if (response.success && response.data.budget) {
+            const currentBudgets = this.budgetsSubject.value;
+            const updatedBudgets = [...currentBudgets, response.data.budget];
+            this.budgetsSubject.next(updatedBudgets);
+          }
+        }),
+        map(response => response.data.budget),
+        catchError(error => {
+          console.error('Error creating budget:', error);
+          throw error;
+        })
+      );
   }
 
   updateBudget(id: string, updates: Partial<Budget>): Observable<Budget | null> {
-    const currentBudgets = this.budgetsSubject.value;
-    const budgetIndex = currentBudgets.findIndex(budget => budget.id === id);
-    
-    if (budgetIndex === -1) {
-      return of(null);
-    }
-
-    const updatedBudget = {
-      ...currentBudgets[budgetIndex],
-      ...updates,
-      updatedAt: new Date()
-    };
-
-    const updatedBudgets = [...currentBudgets];
-    updatedBudgets[budgetIndex] = updatedBudget;
-    
-    this.budgetsSubject.next(updatedBudgets);
-    this.saveBudgetsToStorage(updatedBudgets);
-
-    return of(updatedBudget);
+    return this.http.put<{ success: boolean, message: string, data: { budget: Budget } }>(`${this.apiUrl}/${id}`, updates)
+      .pipe(
+        tap(response => {
+          if (response.success && response.data.budget) {
+            const currentBudgets = this.budgetsSubject.value;
+            const budgetIndex = currentBudgets.findIndex(budget => budget.id === id);
+            if (budgetIndex !== -1) {
+              const updatedBudgets = [...currentBudgets];
+              updatedBudgets[budgetIndex] = response.data.budget;
+              this.budgetsSubject.next(updatedBudgets);
+            }
+          }
+        }),
+        map(response => response.data.budget),
+        catchError(error => {
+          console.error('Error updating budget:', error);
+          throw error;
+        })
+      );
   }
 
   deleteBudget(id: string): Observable<boolean> {
-    const currentBudgets = this.budgetsSubject.value;
-    const updatedBudgets = currentBudgets.filter(budget => budget.id !== id);
-    
-    this.budgetsSubject.next(updatedBudgets);
-    this.saveBudgetsToStorage(updatedBudgets);
-
-    return of(true);
+    return this.http.delete<{ success: boolean, message: string }>(`${this.apiUrl}/${id}`)
+      .pipe(
+        tap(response => {
+          if (response.success) {
+            const currentBudgets = this.budgetsSubject.value;
+            const updatedBudgets = currentBudgets.filter(budget => budget.id !== id);
+            this.budgetsSubject.next(updatedBudgets);
+          }
+        }),
+        map(response => response.success),
+        catchError(error => {
+          console.error('Error deleting budget:', error);
+          throw error;
+        })
+      );
   }
 
   getBudget(id: string): Observable<Budget | null> {
@@ -111,7 +125,8 @@ export class BudgetService {
         const daysRemaining = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 3600 * 24));
 
         // Calculate daily average
-        const daysElapsed = Math.ceil((today.getTime() - budget.startDate.getTime()) / (1000 * 3600 * 24));
+        const startDate = new Date(budget.startDate);
+        const daysElapsed = Math.ceil((today.getTime() - startDate.getTime()) / (1000 * 3600 * 24));
         const dailyAverage = daysElapsed > 0 ? totalSpent / daysElapsed : 0;
 
         // Project overspend
@@ -143,7 +158,7 @@ export class BudgetService {
         const categoryBudget = budget.categories.find(cat => cat.categoryId === categoryId);
         if (!categoryBudget) return null;
 
-        const categoryExpenses = expenses.filter(expense => 
+        const categoryExpenses = expenses.filter(expense =>
           expense.category === categoryBudget.categoryName &&
           this.isExpenseInBudgetPeriod(expense, budget)
         );
@@ -170,8 +185,8 @@ export class BudgetService {
         const alerts: BudgetAlert[] = [];
 
         // Check threshold alert
-        if (budget.notifications.alertEnabled && 
-            progress.percentageUsed >= budget.notifications.alertThreshold) {
+        if (budget.notifications.alertEnabled &&
+          progress.percentageUsed >= budget.notifications.alertThreshold) {
           alerts.push({
             id: this.generateId(),
             budgetId,
@@ -211,7 +226,7 @@ export class BudgetService {
 
     const currentAlerts = this.budgetAlertsSubject.value;
     const updatedAlerts = [...currentAlerts, newAlert];
-    
+
     this.budgetAlertsSubject.next(updatedAlerts);
     this.saveBudgetAlertsToStorage(updatedAlerts);
 
@@ -234,12 +249,12 @@ export class BudgetService {
   markAlertAsRead(alertId: string): Observable<boolean> {
     const currentAlerts = this.budgetAlertsSubject.value;
     const alertIndex = currentAlerts.findIndex(alert => alert.id === alertId);
-    
+
     if (alertIndex === -1) return of(false);
 
     const updatedAlerts = [...currentAlerts];
     updatedAlerts[alertIndex] = { ...updatedAlerts[alertIndex], isRead: true };
-    
+
     this.budgetAlertsSubject.next(updatedAlerts);
     this.saveBudgetAlertsToStorage(updatedAlerts);
 
@@ -255,13 +270,13 @@ export class BudgetService {
     const expenseDate = new Date(expense.date);
     const startDate = new Date(budget.startDate);
     const endDate = budget.endDate || this.calculateEndDate(budget.startDate, budget.period);
-    
+
     return expenseDate >= startDate && expenseDate <= endDate;
   }
 
   private calculateEndDate(startDate: Date, period: string): Date {
     const endDate = new Date(startDate);
-    
+
     switch (period) {
       case 'daily':
         endDate.setDate(endDate.getDate() + 1);
@@ -276,7 +291,7 @@ export class BudgetService {
         endDate.setFullYear(endDate.getFullYear() + 1);
         break;
     }
-    
+
     return endDate;
   }
 
@@ -284,7 +299,7 @@ export class BudgetService {
     // Monitor expenses and check for budget alerts
     this.expenseService.expenses$.pipe(
       switchMap(() => this.getActiveBudgets()),
-      switchMap(budgets => 
+      switchMap(budgets =>
         combineLatest(budgets.map(budget => this.checkBudgetAlerts(budget.id!)))
       )
     ).subscribe(alertArrays => {
@@ -293,7 +308,25 @@ export class BudgetService {
     });
   }
 
-  // Storage operations
+  // API and Storage operations
+  private loadBudgetsFromAPI(): void {
+    this.http.get<{ success: boolean, message: string, data: { budgets: Budget[] } }>(this.apiUrl)
+      .pipe(
+        tap(response => {
+          if (response.success && response.data.budgets) {
+            this.budgetsSubject.next(response.data.budgets);
+          }
+        }),
+        catchError(error => {
+          return of({ success: false, message: 'Error occurred', data: { budgets: [] } });
+          console.error('Error loading budgets from API:', error);
+          // Fallback to storage if API fails
+          this.loadBudgetsFromStorage();
+        })
+      )
+      .subscribe();
+  }
+
   private loadBudgetsFromStorage(): void {
     try {
       const stored = localStorage.getItem('budgets');

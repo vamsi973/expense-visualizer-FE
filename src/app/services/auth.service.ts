@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
 import { Observable, BehaviorSubject, of, throwError } from 'rxjs';
-import { map, tap, catchError } from 'rxjs/operators';
+import { map, tap, catchError, switchMap } from 'rxjs/operators';
 import { User, UserPreferences } from './../shared/models/user.model';
 import { StorageService } from './storage.service';
+import { ExpenseService } from './expense.service';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 
@@ -19,7 +20,8 @@ export class AuthService {
 
   constructor(
     private http: HttpClient,
-    private storage: StorageService // Ensure this is always required, not optional
+    private storage: StorageService, // Ensure this is always required, not optional
+    private expenseService: ExpenseService
   ) {
     this.loadUserFromStorage();
   }
@@ -38,9 +40,12 @@ export class AuthService {
 
             // Update the current user and store the token
             this.currentUserSubject.next(user);
+            this.userPreferencesSubject.next((user as any).preferences || null);
             this.saveUserToStorage(user);
             this.storage.set('token', token);
             localStorage.setItem('token', token);
+            // After successful auth, refresh data from backend
+            this.expenseService.refreshAll();
           } else {
             console.error('Invalid response structure:', response);
           }
@@ -72,16 +77,19 @@ export class AuthService {
       }
     };
 
-    return this.http.post<{ user: User, token: string }>(`${this.serverUrl}/register`, userData)
+    return this.http.post<{ success: boolean, message: string, data: { user: User, token: string } }>(`${this.serverUrl}/register`, userData)
       .pipe(
         tap(response => {
-          const { user, token } = response;
+          const { user, token } = response.data;
           this.currentUserSubject.next(user);
+          this.userPreferencesSubject.next((user as any).preferences || null);
           this.saveUserToStorage(user);
-          this.storage.set('token', token);
-          localStorage.setItem('token', token);
+           this.storage.set('token', token);
+           localStorage.setItem('token', token);
+           // After successful registration, refresh data from backend
+           this.expenseService.refreshAll();
         }),
-        map(response => response.user),
+        map(response => response.data.user),
         catchError(error => {
           console.error('Registration error:', error);
           throw error;
@@ -90,30 +98,9 @@ export class AuthService {
   }
 
   signOut(): Observable<void> {
-    // Get the token before clearing it
-    const token = localStorage.getItem('token');
-
-    // Call the logout endpoint if we have a token
-    if (token) {
-      return this.http.post<{ success: boolean }>(`${this.serverUrl}/logout`, {})
-        .pipe(
-          tap(() => {
-            // Clear user data from state and storage regardless of API response
-            this.clearUserData();
-          }),
-          map(() => void 0),
-          catchError(error => {
-            console.error('Error during logout:', error);
-            // Still clear user data even if API call fails
-            this.clearUserData();
-            return of(void 0);
-          })
-        );
-    } else {
-      // No token, just clear local data
-      this.clearUserData();
-      return of(void 0);
-    }
+    // Backend has no logout endpoint; clear client state
+    this.clearUserData();
+    return of(void 0);
   }
 
   private clearUserData(): void {
@@ -141,20 +128,25 @@ export class AuthService {
     return this.currentUser$.pipe(
       // tap(user => console.log('Current user:', user)),
       map(user => {
-        
-        return user !== null})
+
+        return user !== null
+      })
     );
   }
 
   // User preferences
   updateUserPreferences(preferences: Partial<UserPreferences>): Observable<UserPreferences> {
-    const currentPreferences = this.userPreferencesSubject.value || this.getDefaultPreferences();
-    const updatedPreferences = { ...currentPreferences, ...preferences };
-
-    this.userPreferencesSubject.next(updatedPreferences);
-    this.saveUserPreferencesToStorage(updatedPreferences);
-
-    return of(updatedPreferences);
+    return this.http
+      .put<{ success: boolean; message: string }>(`${environment.apiUrl}/users/preferences`, preferences)
+      .pipe(
+        tap(() => {
+          const currentPreferences = this.userPreferencesSubject.value || this.getDefaultPreferences();
+          const updatedPreferences = { ...currentPreferences, ...preferences } as UserPreferences;
+          this.userPreferencesSubject.next(updatedPreferences);
+          this.saveUserPreferencesToStorage(updatedPreferences);
+        }),
+        map(() => this.userPreferencesSubject.value as UserPreferences)
+      );
   }
 
   getUserPreferences(): Observable<UserPreferences> {
@@ -181,19 +173,27 @@ export class AuthService {
       return of(null);
     }
 
-    const updatedUser = {
-      ...currentUser,
-      ...updates,
-      updatedAt: new Date()
-    };
-
-    this.currentUserSubject.next(updatedUser);
-    this.saveUserToStorage(updatedUser);
-    return of(updatedUser);
+    return this.http
+      .put<{ success: boolean; message: string; data: { user: User } }>(`${environment.apiUrl}/users/profile`, updates)
+      .pipe(
+        map(res => res.data.user),
+        tap(user => {
+          this.currentUserSubject.next(user);
+          this.userPreferencesSubject.next((user as any).preferences || this.userPreferencesSubject.value);
+          this.saveUserToStorage(user);
+        })
+      );
   }
 
-  updateProfilePicture(photoURL: string): Observable<User | null> {
-    return this.updateProfile({ photoURL });
+  updateProfilePicture(fileOrUrl: File | string): Observable<User | null> {
+    if (typeof fileOrUrl === 'string') {
+      return this.updateProfile({ photoURL: fileOrUrl });
+    }
+    const form = new FormData();
+    form.append('image', fileOrUrl);
+    return this.http
+      .post<{ success: boolean; message: string; data: { url: string } }>(`${environment.apiUrl}/uploads/profile-picture`, form)
+      .pipe(switchMap(res => this.updateProfile({ photoURL: res.data.url })));
   }
 
   // Storage operations
@@ -224,21 +224,30 @@ export class AuthService {
 
           if (user) {
             this.currentUserSubject.next(user);
+            this.userPreferencesSubject.next((user as any).preferences || null);
           }
         });
     } else {
       // No token, just try storage
       if (this.storage) {
-        this.storage.get('currentUser').then(user => {
-          if (user) {
-            this.currentUserSubject.next(user);
-          }
-        });
+        let currentUser = localStorage.getItem('currentUser')
+        if (currentUser) {
+          this.currentUserSubject.next(JSON.parse(currentUser));
+        }
+        // this.storage.get('currentUser').then(user => {
+        //   if (user) {
+        //     this.currentUserSubject.next(user);
+        //   }
+        // });
       }
     }
 
     // Load preferences
     if (this.storage) {
+       let currentUser = localStorage.getItem('currentUser')
+        if (currentUser) {
+          this.currentUserSubject.next(JSON.parse(currentUser));
+        }
       // this.storage!.get('userPreferences').then(prefs => {
       //   if (prefs) {
       //     this.userPreferencesSubject.next(prefs);

@@ -21,6 +21,13 @@ export class ExpenseService {
 
   public serverUrl = environment.apiUrl;
 
+  // Expose a way to refresh data after auth
+  public refreshAll(): void {
+    this.loadCategories();
+    this.loadPaymentMethods();
+    this.loadExpenses().subscribe();
+  }
+
   constructor(private http: HttpClient) {
     this.initializeDefaultData();
   }
@@ -33,7 +40,7 @@ export class ExpenseService {
   }
 
   private loadCategories(): void {
-    this.http.get<{ success: boolean, data: { categories: ExpenseCategory[] } }>(`${this.serverUrl}/categories`)
+    this.http.get<{ success: boolean, data: { categories: any[] } }>(`${this.serverUrl}/categories`)
       .pipe(
         catchError(error => {
           console.error('Error loading categories:', error);
@@ -53,13 +60,14 @@ export class ExpenseService {
       )
       .subscribe(response => {
         if (response.success && response.data.categories) {
-          this.categoriesSubject.next(response.data.categories);
+          const mapped = response.data.categories.map(cat => this.mapCategory(cat));
+          this.categoriesSubject.next(mapped);
         }
       });
   }
 
   private loadPaymentMethods(): void {
-    this.http.get<{ success: boolean, data: { paymentMethods: PaymentMethod[] } }>(`${this.serverUrl}/payment-methods`)
+    this.http.get<{ success: boolean, data: { paymentMethods: any[] } }>(`${this.serverUrl}/payment-methods`)
       .pipe(
         catchError(error => {
           console.error('Error loading payment methods:', error);
@@ -76,7 +84,8 @@ export class ExpenseService {
       )
       .subscribe(response => {
         if (response.success && response.data.paymentMethods) {
-          this.paymentMethodsSubject.next(response.data.paymentMethods);
+          const mapped = response.data.paymentMethods.map(pm => this.mapPaymentMethod(pm));
+          this.paymentMethodsSubject.next(mapped);
         }
       });
   }
@@ -86,7 +95,7 @@ export class ExpenseService {
     const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
     return this.http.post<{ success: boolean, data: { expense: Expense } }>(`${this.serverUrl}/expenses`, expense, { headers })
       .pipe(
-        map(response => response.data.expense),
+        map(response => this.mapExpense(response.data.expense)),
         tap(newExpense => {
           const currentExpenses = this.expensesSubject.value;
           const updatedExpenses = [...currentExpenses, newExpense];
@@ -103,10 +112,10 @@ export class ExpenseService {
     const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
     return this.http.put<{ success: boolean, data: { expense: Expense } }>(`${this.serverUrl}/expenses/${id}`, updates, { headers })
       .pipe(
-        map(response => response.data.expense),
+        map(response => this.mapExpense(response.data.expense)),
         tap(updatedExpense => {
           const currentExpenses = this.expensesSubject.value;
-          const expenseIndex = currentExpenses.findIndex(exp => exp.id === id);
+          const expenseIndex = currentExpenses.findIndex(exp => (exp as any)._id === id || exp.id === id);
 
           if (expenseIndex !== -1) {
             const updatedExpenses = [...currentExpenses];
@@ -142,11 +151,11 @@ export class ExpenseService {
   getExpense(id: string): Observable<Expense | null> {
     return this.http.get<{ success: boolean, data: { expense: Expense } }>(`${this.serverUrl}/expenses/${id}`)
       .pipe(
-        map(response => response.data.expense),
+        map(response => this.mapExpense(response.data.expense)),
         catchError(error => {
           console.error('Error getting expense:', error);
           // Fallback to local data if API fails
-          const expense = this.expensesSubject.value.find(exp => exp.id === id);
+          const expense = this.expensesSubject.value.find(exp => (exp as any)._id === id || exp.id === id);
           return of(expense || null);
         })
       );
@@ -170,9 +179,9 @@ export class ExpenseService {
     if (filter.isShared !== undefined) params = params.set('isShared', filter.isShared.toString());
     if (filter.isRecurring !== undefined) params = params.set('isRecurring', filter.isRecurring.toString());
 
-    return this.http.get<{ success: boolean, data: { expenses: Expense[] } }>(`${this.serverUrl}/expenses`, { params })
+    return this.http.get<{ success: boolean, data: { expenses: any[] } }>(`${this.serverUrl}/expenses`, { params })
       .pipe(
-        map(response => response.data.expenses),
+        map(response => response.data.expenses.map(exp => this.mapExpense(exp))),
         tap(expenses => {
           // Update the local cache with the filtered results
           // Note: This might not be the complete list of expenses, just the filtered ones
@@ -207,12 +216,9 @@ export class ExpenseService {
   }
 
   getExpensesByMonth(year: number, month: number): Observable<Expense[]> {
-    return this.expenses$.pipe(
-      map(expenses => expenses.filter(expense => {
-        const expenseDate = new Date(expense.date);
-        return expenseDate.getFullYear() === year && expenseDate.getMonth() === month;
-      }))
-    );
+    return this.http
+      .get<{ success: boolean; data: { expenses: any[] } }>(`${this.serverUrl}/expenses/month/${year}/${month + 1}`)
+      .pipe(map(res => res.data.expenses.map(exp => this.mapExpense(exp))));
   }
 
   getTotalExpenses(filter?: ExpenseFilter): Observable<number> {
@@ -236,9 +242,9 @@ export class ExpenseService {
   // Categories and Payment Methods
   addCategory(category: Omit<ExpenseCategory, 'id'>): Observable<ExpenseCategory> {
     const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
-    return this.http.post<{ success: boolean, data: { category: ExpenseCategory } }>(`${this.serverUrl}/categories`, category, { headers })
+    return this.http.post<{ success: boolean, data: { category: any } }>(`${this.serverUrl}/categories`, category, { headers })
       .pipe(
-        map(response => response.data.category),
+        map(response => this.mapCategory(response.data.category)),
         tap(newCategory => {
           const currentCategories = this.categoriesSubject.value;
           const updatedCategories = [...currentCategories, newCategory];
@@ -261,9 +267,9 @@ export class ExpenseService {
 
   addPaymentMethod(paymentMethod: Omit<PaymentMethod, 'id'>): Observable<PaymentMethod> {
     const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
-    return this.http.post<{ success: boolean, data: { paymentMethod: PaymentMethod } }>(`${this.serverUrl}/payment-methods`, paymentMethod, { headers })
+    return this.http.post<{ success: boolean, data: { paymentMethod: any } }>(`${this.serverUrl}/payment-methods`, paymentMethod, { headers })
       .pipe(
-        map(response => response.data.paymentMethod),
+        map(response => this.mapPaymentMethod(response.data.paymentMethod)),
         tap(newPaymentMethod => {
           const currentPaymentMethods = this.paymentMethodsSubject.value;
           const updatedPaymentMethods = [...currentPaymentMethods, newPaymentMethod];
@@ -329,16 +335,7 @@ export class ExpenseService {
   private loadExpenses(): Observable<Expense[]> {
     return this.http.get<{ success: boolean, data: { expenses: Expense[], pagination: any } }>(`${this.serverUrl}/expenses`)
       .pipe(
-        map(response => {
-          const expenses = response.data.expenses.map(exp => ({
-            ...exp,
-            date: new Date(exp.date),
-            createdAt: new Date(exp.createdAt),
-            updatedAt: new Date(exp.updatedAt),
-            reminderDate: exp.reminderDate ? new Date(exp.reminderDate) : undefined
-          }));
-          return expenses;
-        }),
+        map(response => response.data.expenses.map(exp => this.mapExpense(exp))),
         tap(expenses => {
           this.expensesSubject.next(expenses);
         }),
@@ -367,5 +364,38 @@ export class ExpenseService {
   }
   private generateId(): string {
     return Date.now().toString(36) + Math.random().toString(36).substr(2);
+  }
+
+  private mapExpense(exp: any): Expense {
+    const mapped: any = {
+      ...exp,
+      id: exp.id || exp._id || exp.id,
+      date: new Date(exp.date),
+      createdAt: new Date(exp.createdAt),
+      updatedAt: new Date(exp.updatedAt),
+      reminderDate: exp.reminderDate ? new Date(exp.reminderDate) : undefined,
+    };
+    return mapped as Expense;
+  }
+
+  private mapCategory(cat: any): ExpenseCategory {
+    return {
+      id: cat.id || cat._id || cat.id,
+      name: cat.name,
+      icon: cat.icon,
+      color: cat.color,
+      budget: cat.budget,
+      isDefault: !!cat.isDefault,
+    } as ExpenseCategory;
+  }
+
+  private mapPaymentMethod(pm: any): PaymentMethod {
+    return {
+      id: pm.id || pm._id || pm.id,
+      name: pm.name,
+      type: pm.type,
+      icon: pm.icon,
+      isDefault: !!pm.isDefault,
+    } as PaymentMethod;
   }
 }
