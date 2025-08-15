@@ -24,6 +24,7 @@ export interface NotificationData {
 })
 export class NotificationService {
   private apiUrl = `${environment.apiUrl}/notifications`;
+  private settingUrl = `${environment.apiUrl}/settings`;
 
   constructor(private http: HttpClient) {
     this.initializeNotifications();
@@ -173,22 +174,22 @@ export class NotificationService {
   async registerForPushNotifications(): Promise<string | null> {
     try {
       await PushNotifications.register();
-      
+
       // Set up a listener to send the token to the server when received
       PushNotifications.addListener('registration', (token) => {
         console.log('Push registration success:', token.value);
         this.sendPushTokenToServer(token.value);
       });
-      
+
       return null;
     } catch (error) {
       console.error('Error registering for push notifications:', error);
       return null;
     }
   }
-  
+
   private sendPushTokenToServer(token: string): void {
-    this.http.post<{success: boolean}>(`${this.apiUrl}/push-token`, { token })
+    this.http.post<{ success: boolean }>(`${this.apiUrl}/push-token`, { token })
       .pipe(
         catchError(error => {
           console.error('Error sending push token to server:', error);
@@ -282,10 +283,16 @@ export class NotificationService {
     budgetAlerts: boolean;
     sharedExpenses: boolean;
     systemNotifications: boolean;
+    reminderTime?: string;
+    frequency?: string;
   }): Observable<any> {
-    return this.http.put<{success: boolean, data: any}>(`${this.apiUrl}/settings`, settings)
+    // Use correct backend route for notification settings
+    const url = `${environment.apiUrl}/users/notifications`;
+    console.log('Updating notification settings:', settings);
+    return this.http.put<{ success: boolean, data: any }>(url, settings)
       .pipe(
         tap(response => {
+          console.log('Notification settings updated successfully:', response);
           // Store notification settings locally as well
           localStorage.setItem('notificationSettings', JSON.stringify(settings));
         }),
@@ -299,7 +306,7 @@ export class NotificationService {
   }
 
   getNotificationSettings(): Observable<any> {
-    return this.http.get<{success: boolean, data: any}>(`${this.apiUrl}/settings`)
+    return this.http.get<{ success: boolean, data: any }>(`${environment.apiUrl}/users/notifications`)
       .pipe(
         map(response => response.data),
         catchError(error => {
@@ -311,7 +318,9 @@ export class NotificationService {
               billReminders: true,
               budgetAlerts: true,
               sharedExpenses: true,
-              systemNotifications: true
+              systemNotifications: true,
+              reminderTime: '09:00',
+              frequency: 'daily'
             });
           } catch (storageError) {
             console.error('Error getting notification settings from storage:', storageError);
@@ -319,7 +328,9 @@ export class NotificationService {
               billReminders: true,
               budgetAlerts: true,
               sharedExpenses: true,
-              systemNotifications: true
+              systemNotifications: true,
+              reminderTime: '09:00',
+              frequency: 'daily'
             });
           }
         })

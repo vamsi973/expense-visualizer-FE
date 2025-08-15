@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { IonicModule, AlertController, ToastController } from '@ionic/angular';
 import { Observable, combineLatest } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
-import { Chart, ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { Expense, ExpenseCategory } from '../../shared/models/expense.model';
 import { User } from '../../shared/models/user.model';
@@ -12,7 +11,21 @@ import { BudgetStatus, CategorySpending, MonthlyReport, ReportsService, Spending
 import { ExpenseService } from 'src/app/services/expense.service';
 import { BudgetService } from 'src/app/services/budget.service';
 import { AuthService } from 'src/app/services/auth.service';
+import { Chart, ChartConfiguration, ChartData, LinearScale, CategoryScale, PieController, BarController, LineController, ArcElement, BarElement, LineElement, PointElement, Tooltip, Legend } from 'chart.js';
 
+Chart.register(
+  LinearScale,
+  CategoryScale,
+  PieController,
+  BarController,
+  LineController,
+  ArcElement,
+  BarElement,
+  LineElement,
+  PointElement,
+  Tooltip,
+  Legend
+);
 @Component({
   selector: 'app-reports',
   templateUrl: './reports.page.html',

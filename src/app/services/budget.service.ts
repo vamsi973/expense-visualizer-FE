@@ -379,4 +379,9 @@ export class BudgetService {
   private generateId(): string {
     return Date.now().toString(36) + Math.random().toString(36).substr(2);
   }
+
+  // Refresh budgets from API
+  refreshBudgets(): void {
+    this.loadBudgetsFromAPI();
+  }
 } 

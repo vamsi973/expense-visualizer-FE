@@ -8,6 +8,7 @@ export interface User {
   language: string;
   theme: 'light' | 'dark' | 'auto';
   notifications: NotificationSettings;
+  preferences?: UserPreferences;
   createdAt: Date;
   updatedAt: Date;
 }

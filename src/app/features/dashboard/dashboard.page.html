@@ -188,35 +188,96 @@
       </ion-card-header>
       <ion-card-content>
         <ion-grid>
-          <ion-row>
-            <ion-col size="6">
-              <ion-button expand="block" fill="outline" (click)="addExpense()">
-                <ion-icon name="add-circle" slot="start"></ion-icon>
-                Add Expense
-              </ion-button>
-            </ion-col>
-            <ion-col size="6">
-              <ion-button expand="block" fill="outline" (click)="scanReceipt()">
-                <ion-icon name="camera" slot="start"></ion-icon>
-                Scan Receipt
-              </ion-button>
-            </ion-col>
-          </ion-row>
-          <ion-row>
-            <ion-col size="6">
-              <ion-button expand="block" fill="outline" routerLink="/tabs/budgets">
-                <ion-icon name="calculator" slot="start"></ion-icon>
-                Manage Budgets
-              </ion-button>
-            </ion-col>
-            <ion-col size="6">
-              <ion-button expand="block" fill="outline" routerLink="/tabs/reports">
-                <ion-icon name="bar-chart" slot="start"></ion-icon>
-                View Reports
-              </ion-button>
-            </ion-col>
-          </ion-row>
-        </ion-grid>
+        <ion-row>
+          <ion-col size="6">
+            <ion-button expand="block" fill="outline" (click)="addExpense()">
+              <ion-icon name="add-circle" slot="start"></ion-icon>
+              Add Expense
+            </ion-button>
+          </ion-col>
+          <ion-col size="6">
+            <ion-button expand="block" fill="outline" (click)="scanReceipt()">
+              <ion-icon name="camera" slot="start"></ion-icon>
+              Scan Receipt
+            </ion-button>
+          </ion-col>
+        </ion-row>
+        <ion-row>
+          <ion-col size="6">
+            <ion-button expand="block" fill="outline" (click)="manageBudgets()">
+              <ion-icon name="calculator" slot="start"></ion-icon>
+              Manage Budgets
+            </ion-button>
+          </ion-col>
+          <ion-col size="6">
+            <ion-button expand="block" fill="outline" (click)="viewReports()">
+              <ion-icon name="bar-chart" slot="start"></ion-icon>
+              View Reports
+            </ion-button>
+          </ion-col>
+        </ion-row>
+        <ion-row>
+          <ion-col size="6">
+            <ion-button expand="block" fill="outline" (click)="openSettings()">
+              <ion-icon name="settings" slot="start"></ion-icon>
+              Settings
+            </ion-button>
+          </ion-col>
+          <ion-col size="6">
+            <ion-button expand="block" fill="outline" (click)="shareExpenseSummary()">
+              <ion-icon name="share" slot="start"></ion-icon>
+              Share Summary
+            </ion-button>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Quick Add Common Amounts -->
+  <div class="quick-amounts" *ngIf="(totalExpenses$ | async) as totalExpenses">
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Quick Add Common Amounts</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-grid>
+        <ion-row>
+          <ion-col size="4">
+            <ion-button expand="block" fill="clear" size="small" (click)="quickAddExpense(5)">
+              $5
+            </ion-button>
+          </ion-col>
+          <ion-col size="4">
+            <ion-button expand="block" fill="clear" size="small" (click)="quickAddExpense(10)">
+              $10
+            </ion-button>
+          </ion-col>
+          <ion-col size="4">
+            <ion-button expand="block" fill="clear" size="small" (click)="quickAddExpense(20)">
+              $20
+            </ion-button>
+          </ion-col>
+        </ion-row>
+        <ion-row>
+          <ion-col size="4">
+            <ion-button expand="block" fill="clear" size="small" (click)="quickAddExpense(50)">
+              $50
+            </ion-button>
+          </ion-col>
+          <ion-col size="4">
+            <ion-button expand="block" fill="clear" size="small" (click)="quickAddExpense(100)">
+              $100
+            </ion-button>
+          </ion-col>
+          <ion-col size="4">
+            <ion-button expand="block" fill="clear" size="small" (click)="addExpense()">
+              Custom
+            </ion-button>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
       </ion-card-content>
     </ion-card>
   </div>

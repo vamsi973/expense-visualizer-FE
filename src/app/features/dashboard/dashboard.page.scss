@@ -247,33 +247,46 @@
 }
 
 .quick-actions {
-  padding: 0 16px 16px;
-  
+  margin: 20px 0;
+
   ion-card {
     margin: 0;
-    border-radius: 16px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  }
+
+  ion-grid {
+    padding: 0;
+  }
+
+  ion-button {
+    margin: 5px 0;
+    --border-radius: 12px;
+    --box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     
-    ion-card-header {
-      padding-bottom: 8px;
-      
-      ion-card-title {
-        font-size: 18px;
-        font-weight: 600;
-        color: var(--ion-color-dark);
-      }
+    &:hover {
+      --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     }
+  }
+}
+
+.quick-amounts {
+  margin: 20px 0;
+
+  ion-card {
+    margin: 0;
+  }
+
+  ion-grid {
+    padding: 0;
+  }
+
+  ion-button {
+    margin: 5px 0;
+    --border-radius: 8px;
+    --box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+    font-weight: 600;
     
-    ion-button {
-      margin: 4px 0;
-      --border-radius: 8px;
-      --padding-start: 16px;
-      --padding-end: 16px;
-      height: 44px;
-      
-      ion-icon {
-        margin-right: 8px;
-      }
+    &:hover {
+      --box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     }
   }
 }

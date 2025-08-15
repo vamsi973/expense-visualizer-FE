@@ -4,6 +4,7 @@ import { IonicModule } from '@ionic/angular';
 import { Router } from '@angular/router';
 import { Observable, combineLatest } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { take } from 'rxjs/operators';
 
 import { Expense, ExpenseCategory } from '../../shared/models/expense.model';
 import { Budget, BudgetProgress } from '../../shared/models/budget.model';
@@ -123,6 +124,28 @@ export class DashboardPage implements OnInit {
     });
   }
 
+  // Navigate to budget management
+  manageBudgets() {
+    this.router.navigate(['/tabs/budgets']);
+  }
+
+  // Navigate to reports
+  viewReports() {
+    this.router.navigate(['/tabs/reports']);
+  }
+
+  // Navigate to settings
+  openSettings() {
+    this.router.navigate(['/tabs/settings']);
+  }
+
+  // Quick add expense with predefined amount
+  quickAddExpense(amount: number) {
+    this.router.navigate(['/tabs/add-expense'], {
+      queryParams: { amount: amount.toString() }
+    });
+  }
+
   // Navigate to expense details
   viewExpense(expense: Expense) {
     // TODO: Create expense details page
@@ -139,6 +162,53 @@ export class DashboardPage implements OnInit {
     console.log('View all transactions');
     // For now, navigate to reports page
     this.router.navigate(['/tabs/reports']);
+  }
+
+  // Navigate to category management
+  manageCategories() {
+    this.router.navigate(['/tabs/settings'], {
+      queryParams: { section: 'categories' }
+    });
+  }
+
+  // Navigate to payment methods
+  managePaymentMethods() {
+    this.router.navigate(['/tabs/settings'], {
+      queryParams: { section: 'payment-methods' }
+    });
+  }
+
+  // Share expense summary
+  async shareExpenseSummary() {
+    try {
+      const totalExpenses = await this.totalExpenses$.pipe(take(1)).toPromise();
+      const monthlyExpenses = await this.monthlyExpenses$.pipe(take(1)).toPromise();
+      
+      const summary = `💰 Expense Summary\n` +
+        `Total: $${totalExpenses?.toFixed(2) || '0.00'}\n` +
+        `This Month: $${monthlyExpenses?.toFixed(2) || '0.00'}\n` +
+        `Generated: ${new Date().toLocaleDateString()}`;
+
+      // Use Web Share API if available
+      if (navigator.share) {
+        await navigator.share({
+          title: 'Expense Summary',
+          text: summary
+        });
+      } else {
+        // Fallback to clipboard
+        await navigator.clipboard.writeText(summary);
+        // Show toast
+        const toast = document.createElement('ion-toast');
+        toast.message = 'Summary copied to clipboard!';
+        toast.duration = 2000;
+        toast.position = 'bottom';
+        document.body.appendChild(toast);
+        toast.present();
+      }
+    } catch (error) {
+      console.error('Error sharing summary:', error);
+    }
   }
 
   // Get expense status (overdue, due soon, etc.)

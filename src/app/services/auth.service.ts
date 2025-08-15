@@ -6,6 +6,7 @@ import { StorageService } from './storage.service';
 import { ExpenseService } from './expense.service';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
+import { Router } from '@angular/router';
 
 @Injectable({
   providedIn: 'root'
@@ -21,7 +22,8 @@ export class AuthService {
   constructor(
     private http: HttpClient,
     private storage: StorageService, // Ensure this is always required, not optional
-    private expenseService: ExpenseService
+    private expenseService: ExpenseService,
+    private router: Router
   ) {
     this.loadUserFromStorage();
   }
@@ -84,10 +86,10 @@ export class AuthService {
           this.currentUserSubject.next(user);
           this.userPreferencesSubject.next((user as any).preferences || null);
           this.saveUserToStorage(user);
-           this.storage.set('token', token);
-           localStorage.setItem('token', token);
-           // After successful registration, refresh data from backend
-           this.expenseService.refreshAll();
+          this.storage.set('token', token);
+          localStorage.setItem('token', token);
+          // After successful registration, refresh data from backend
+          this.expenseService.refreshAll();
         }),
         map(response => response.data.user),
         catchError(error => {
@@ -104,7 +106,6 @@ export class AuthService {
   }
 
   private clearUserData(): void {
-    // Clear user data from state and storage
     this.currentUserSubject.next(null);
     this.userPreferencesSubject.next(null);
     localStorage.removeItem('currentUser');
@@ -114,6 +115,7 @@ export class AuthService {
     this.storage.remove('userPreferences');
     this.storage.remove('token');
     this.storage.remove('user');
+    this.router.navigate(['']);
   }
 
   getCurrentUser(): Observable<User | null> {
@@ -121,16 +123,8 @@ export class AuthService {
   }
 
   isAuthenticated(): Observable<boolean> {
-    console.log(new Error().stack);
-    this.currentUser$.subscribe(user => {
-      console.log("string user", user);
-    })
     return this.currentUser$.pipe(
-      // tap(user => console.log('Current user:', user)),
-      map(user => {
-
-        return user !== null
-      })
+      map(user => user !== null)
     );
   }
 
@@ -196,6 +190,28 @@ export class AuthService {
       .pipe(switchMap(res => this.updateProfile({ photoURL: res.data.url })));
   }
 
+  // Account Management
+  changePassword(currentPassword: string, newPassword: string): Observable<{ success: boolean; message: string }> {
+    return this.http.post<{ success: boolean; message: string }>(`${this.serverUrl}/change-password`, {
+      currentPassword,
+      newPassword
+    });
+  }
+
+  forgotPassword(email: string): Observable<{ success: boolean; message: string }> {
+    return this.http.post<{ success: boolean; message: string }>(`${this.serverUrl}/forgot-password`, { email });
+  }
+
+  deleteAccount(password: string): Observable<{ success: boolean; message: string }> {
+    return this.http.post<{ success: boolean; message: string }>(`${environment.apiUrl}/users/delete-account`, { password })
+      .pipe(
+        tap(() => {
+          // Clear user data after successful deletion
+          this.clearUserData();
+        })
+      );
+  }
+
   // Storage operations
   private loadUserFromStorage(): void {
     // Try to get token first
@@ -208,51 +224,53 @@ export class AuthService {
           catchError(error => {
             console.error('Error loading user from API:', error);
             // Fallback to storage if API fails
-            return throwError(() => new Error('Something went wrong'));
+            return throwError(() => new Error('Failed to load user from API'));
           })
         )
-        .subscribe(response => {
-          let user: User | null = null;
+        .subscribe({
+          next: (response) => {
+            let user: User | null = null;
 
-          if ('success' in response && response.success && response.data) {
-            // Response from API
-            user = response.data.user;
-          } else if (response.success) {
-            // Response from storage
-            user = response.data.user as User;
-          }
+            if ('success' in response && response.success && response.data) {
+              // Response from API
+              user = response.data.user;
+            } else if (response.success) {
+              // Response from storage
+              user = response.data.user as User;
+            }
 
-          if (user) {
-            this.currentUserSubject.next(user);
-            this.userPreferencesSubject.next((user as any).preferences || null);
+            if (user) {
+              this.currentUserSubject.next(user);
+              this.userPreferencesSubject.next((user as any).preferences || null);
+            }
+          },
+          error: (error) => {
+            console.error('Error in user API call:', error);
+            // Fallback to local storage
+            this.loadUserFromLocalStorage();
           }
         });
     } else {
       // No token, just try storage
-      if (this.storage) {
-        let currentUser = localStorage.getItem('currentUser')
-        if (currentUser) {
-          this.currentUserSubject.next(JSON.parse(currentUser));
-        }
-        // this.storage.get('currentUser').then(user => {
-        //   if (user) {
-        //     this.currentUserSubject.next(user);
-        //   }
-        // });
-      }
+      this.loadUserFromLocalStorage();
     }
+  }
 
-    // Load preferences
-    if (this.storage) {
-       let currentUser = localStorage.getItem('currentUser')
-        if (currentUser) {
-          this.currentUserSubject.next(JSON.parse(currentUser));
+  private loadUserFromLocalStorage(): void {
+    try {
+      const currentUser = localStorage.getItem('currentUser');
+      if (currentUser) {
+        const user = JSON.parse(currentUser);
+        this.currentUserSubject.next(user);
+        
+        // Load preferences from local storage
+        const userPreferences = localStorage.getItem('userPreferences');
+        if (userPreferences) {
+          this.userPreferencesSubject.next(JSON.parse(userPreferences));
         }
-      // this.storage!.get('userPreferences').then(prefs => {
-      //   if (prefs) {
-      //     this.userPreferencesSubject.next(prefs);
-      //   }
-      // });
+      }
+    } catch (error) {
+      console.error('Error loading user from local storage:', error);
     }
   }
 

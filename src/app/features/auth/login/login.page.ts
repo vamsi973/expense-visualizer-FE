@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { IonicModule, ToastController } from '@ionic/angular';
+import { IonicModule, ToastController, AlertController } from '@ionic/angular';
 import { Router } from '@angular/router';
 import { AuthService } from 'src/app/services/auth.service';
 
@@ -20,7 +20,8 @@ export class LoginPage implements OnInit {
     private formBuilder: FormBuilder,
     private authService: AuthService,
     private router: Router,
-    private toastController: ToastController
+    private toastController: ToastController,
+    private alertController: AlertController
   ) {
     this.loginForm = this.formBuilder.group({
       email: ['', [Validators.required, Validators.email]],
@@ -49,16 +50,49 @@ export class LoginPage implements OnInit {
     }
   }
 
+  async forgotPassword() {
+    const alert = await this.alertController.create({
+      header: 'Forgot Password',
+      message: 'Enter your email address and we\'ll send you a password reset link.',
+      inputs: [
+        {
+          type: 'email',
+          placeholder: 'Enter your email',
+          name: 'email',
+          value: this.loginForm.get('email')?.value || ''
+        }
+      ],
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        {
+          text: 'Send Reset Link',
+          handler: async (data) => {
+            if (data.email) {
+              try {
+                await this.authService.forgotPassword(data.email).toPromise();
+                this.showToast('Password reset link sent! Check your email.', 'success');
+              } catch (error) {
+                console.error('Forgot password error:', error);
+                this.showToast('Error sending reset link. Please try again.', 'danger');
+              }
+            }
+          }
+        }
+      ]
+    });
+    await alert.present();
+  }
+
   goToRegister() {
     this.router.navigate(['/register']);
   }
 
-  async showToast(message: string) {
+  async showToast(message: string, color: string = 'danger') {
     const toast = await this.toastController.create({
       message,
-      duration: 2000,
+      duration: 3000,
       position: 'bottom',
-      color: 'danger'
+      color
     });
     await toast.present();
   }

@@ -7,6 +7,7 @@ import { take } from 'rxjs/operators';
 import { User, UserPreferences } from '../../shared/models/user.model';
 import { AuthService } from 'src/app/services/auth.service';
 import { NotificationService } from 'src/app/services/notification.service';
+import { DataManagementService, BackupData } from 'src/app/services/data-management.service';
 
 @Component({
   selector: 'app-settings',
@@ -56,6 +57,8 @@ export class SettingsPage implements OnInit {
     exportFormat: 'CSV'
   };
 
+  // Available backups
+  availableBackups: BackupData[] = [];
   
   minTime: string = '00:00';
   maxTime: string = '23:59';
@@ -63,6 +66,7 @@ export class SettingsPage implements OnInit {
   constructor(
     private authService: AuthService,
     private notificationService: NotificationService,
+    private dataManagementService: DataManagementService,
     private alertController: AlertController,
     private toastController: ToastController
   ) {
@@ -72,10 +76,11 @@ export class SettingsPage implements OnInit {
 
   ngOnInit() {
     this.loadUserData();
+    this.loadNotificationSettings();
+    this.loadAvailableBackups();
   }
 
   private async loadUserData(): Promise<void> {
-    // Use firstValueFrom instead of deprecated toPromise()
     try {
       const user = await this.currentUser$.pipe(take(1)).toPromise();
       const preferences = await this.userPreferences$.pipe(take(1)).toPromise();
@@ -109,6 +114,28 @@ export class SettingsPage implements OnInit {
     }
   }
 
+  private async loadNotificationSettings(): Promise<void> {
+    try {
+      const settings = await this.notificationService.getNotificationSettings().pipe(take(1)).toPromise();
+      if (settings) {
+        this.notificationSettings = {
+          billReminders: settings.billReminders ?? true,
+          budgetAlerts: settings.budgetAlerts ?? true,
+          sharedExpenses: settings.sharedExpenses ?? true,
+          systemNotifications: settings.systemNotifications ?? true,
+          reminderTime: settings.reminderTime || '09:00',
+          frequency: settings.frequency || 'daily'
+        };
+      }
+    } catch (error) {
+      console.error('Error loading notification settings:', error);
+    }
+  }
+
+  private loadAvailableBackups(): void {
+    this.availableBackups = this.dataManagementService.getAvailableBackups();
+  }
+
   // Profile Management
   async updateProfile(): Promise<void> {
     try {
@@ -134,7 +161,16 @@ export class SettingsPage implements OnInit {
   // Notification Settings
   async updateNotificationSettings(): Promise<void> {
     try {
-      await this.notificationService.updateNotificationSettings(this.notificationSettings);
+      const settings = {
+        billReminders: this.notificationSettings.billReminders,
+        budgetAlerts: this.notificationSettings.budgetAlerts,
+        sharedExpenses: this.notificationSettings.sharedExpenses,
+        systemNotifications: this.notificationSettings.systemNotifications,
+        reminderTime: this.notificationSettings.reminderTime,
+        frequency: this.notificationSettings.frequency
+      };
+    
+      await this.notificationService.updateNotificationSettings(settings).toPromise();
       this.showToast('Notification settings updated!', 'success');
     } catch (error) {
       console.error('Error updating notification settings:', error);
@@ -243,7 +279,25 @@ export class SettingsPage implements OnInit {
 
   private async performDataExport(format: string): Promise<void> {
     try {
-      // TODO: Implement data export
+      const formatMap = { 'CSV': 'csv', 'JSON': 'json', 'PDF': 'pdf' };
+      const exportFormat = formatMap[format as keyof typeof formatMap] as 'csv' | 'json' | 'pdf';
+      
+      const data = await this.dataManagementService.exportData(exportFormat).toPromise();
+      
+      if (!data) {
+        this.showToast('No data available to export.', 'warning');
+        return;
+      }
+      
+      // Create and download file
+      const blob = new Blob([data], { type: 'text/plain' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `expense-tracker-export-${new Date().toISOString().split('T')[0]}.${exportFormat}`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+      
       this.showToast(`Data exported as ${format}!`, 'success');
     } catch (error) {
       console.error('Error exporting data:', error);
@@ -253,8 +307,27 @@ export class SettingsPage implements OnInit {
 
   async backupData(): Promise<void> {
     try {
-      // TODO: Implement data backup
-      this.showToast('Data backup completed!', 'success');
+      const alert = await this.alertController.create({
+        header: 'Create Backup',
+        message: 'This will create a backup of all your data. Continue?',
+        buttons: [
+          { text: 'Cancel', role: 'cancel' },
+          {
+            text: 'Create Backup',
+            handler: async () => {
+              try {
+                await this.dataManagementService.createBackup();
+                this.loadAvailableBackups(); // Refresh backup list
+                this.showToast('Data backup completed!', 'success');
+              } catch (error) {
+                console.error('Error creating backup:', error);
+                this.showToast('Error creating backup.', 'danger');
+              }
+            }
+          }
+        ]
+      });
+      await alert.present();
     } catch (error) {
       console.error('Error backing up data:', error);
       this.showToast('Error backing up data.', 'danger');
@@ -262,18 +335,34 @@ export class SettingsPage implements OnInit {
   }
 
   async restoreData(): Promise<void> {
+    if (this.availableBackups.length === 0) {
+      this.showToast('No backups available. Please create a backup first.', 'warning');
+      return;
+    }
+
     const alert = await this.alertController.create({
       header: 'Restore Data',
-      message: 'This will replace all current data with the backup. Are you sure?',
+      message: 'This will replace all current data with the selected backup. Are you sure?',
+      inputs: this.availableBackups.map(backup => ({
+        type: 'radio',
+        label: `${new Date(backup.timestamp).toLocaleString()} (${backup.metadata.totalExpenses} expenses, ${backup.metadata.totalBudgets} budgets)`,
+        value: backup.timestamp,
+        checked: false
+      })),
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {
           text: 'Restore',
           role: 'destructive',
-          handler: async () => {
+          handler: async (data) => {
             try {
-              // TODO: Implement data restore
-              this.showToast('Data restored successfully!', 'success');
+              const selectedBackup = this.availableBackups.find(backup => backup.timestamp === data);
+              if (selectedBackup) {
+                await this.dataManagementService.restoreFromBackup(selectedBackup);
+                this.showToast('Data restored successfully!', 'success');
+                // Refresh the page to show restored data
+                window.location.reload();
+              }
             } catch (error) {
               console.error('Error restoring data:', error);
               this.showToast('Error restoring data.', 'danger');
@@ -296,8 +385,10 @@ export class SettingsPage implements OnInit {
           role: 'destructive',
           handler: async () => {
             try {
-              // TODO: Implement data clearing
+              await this.dataManagementService.clearAllData();
               this.showToast('All data cleared!', 'success');
+              // Refresh the page
+              window.location.reload();
             } catch (error) {
               console.error('Error clearing data:', error);
               this.showToast('Error clearing data.', 'danger');
@@ -334,10 +425,15 @@ export class SettingsPage implements OnInit {
         { text: 'Cancel', role: 'cancel' },
         {
           text: 'Change Password',
-          handler: (data) => {
+          handler: async (data) => {
             if (data.newPassword === data.confirmPassword) {
-              // TODO: Implement password change
-              this.showToast('Password changed successfully!', 'success');
+              try {
+                await this.authService.changePassword(data.currentPassword, data.newPassword).toPromise();
+                this.showToast('Password changed successfully!', 'success');
+              } catch (error) {
+                console.error('Error changing password:', error);
+                this.showToast('Error changing password. Please check your current password.', 'danger');
+              }
             } else {
               this.showToast('Passwords do not match!', 'danger');
             }
@@ -352,18 +448,25 @@ export class SettingsPage implements OnInit {
     const alert = await this.alertController.create({
       header: 'Delete Account',
       message: 'This will permanently delete your account and all associated data. This action cannot be undone. Are you sure?',
+      inputs: [
+        {
+          type: 'password',
+          placeholder: 'Enter your password to confirm',
+          name: 'password'
+        }
+      ],
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {
           text: 'Delete Account',
           role: 'destructive',
-          handler: async () => {
+          handler: async (data) => {
             try {
-              // TODO: Implement account deletion
-              this.showToast('Account deleted!', 'success');
+              await this.authService.deleteAccount(data.password).toPromise();
+              this.showToast('Account deleted successfully!', 'success');
             } catch (error) {
               console.error('Error deleting account:', error);
-              this.showToast('Error deleting account.', 'danger');
+              this.showToast('Error deleting account. Please check your password.', 'danger');
             }
           }
         }
